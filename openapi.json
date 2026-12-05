@@ -29,16 +29,16 @@
             "description": "Landing summary for the selected learning language"
         },
         {
+            "name": "8. AI Explainer",
+            "description": "AI-powered explanations of words and phrases for language learning"
+        },
+        {
             "name": "1. Core: Users",
             "description": "User profile management and account initialization"
         },
         {
             "name": "2. Words: Details",
             "description": "Manage detailed word information including examples, usage notes, and additional context"
-        },
-        {
-            "name": "8. AI Explainer",
-            "description": "AI-powered explanations of words and phrases for language learning"
         },
         {
             "name": "3. Games: General",
@@ -1876,6 +1876,53 @@
                 }
             }
         },
+        "/api/v1/ai-explainer/explain-phrase/suggest-actions": {
+            "post": {
+                "tags": [
+                    "8. AI Explainer"
+                ],
+                "summary": "Suggest refine actions for an explanation",
+                "description": "Classify what the learner asked about (a word or phrase vs a grammar topic or concept) and return the refine actions that fit it, most useful first. When an explanationId is given, the detected kind is saved. These requests are not recorded in AI usage.",
+                "operationId": "suggestActions",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExplainPhraseSuggestActionsRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "400": {
+                        "description": "Invalid request data or user does not have proficiency in the requested language",
+                        "content": {}
+                    },
+                    "200": {
+                        "description": "Actions suggested",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ExplainPhraseSuggestActionsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "502": {
+                        "description": "AI provider failed to produce a result"
+                    }
+                },
+                "security": [
+                    {
+                        "auth-cookie": []
+                    }
+                ]
+            }
+        },
         "/api/v1/ai-explainer/explain-phrase/follow-up": {
             "post": {
                 "tags": [
@@ -1914,6 +1961,53 @@
                     },
                     "401": {
                         "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "auth-cookie": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/ai-explainer/explain-phrase/enhance": {
+            "post": {
+                "tags": [
+                    "8. AI Explainer"
+                ],
+                "summary": "Enhance what the learner typed",
+                "description": "Rewrite what the learner typed into the explain input into a clearer, more specific request (fixing typos and vague wording) before it is sent. The learner reviews the result; nothing is explained yet.",
+                "operationId": "enhancePrompt",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExplainPhraseEnhanceRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "400": {
+                        "description": "Invalid request data or user does not have proficiency in the requested language",
+                        "content": {}
+                    },
+                    "200": {
+                        "description": "Enhanced request generated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ExplainPhraseEnhanceResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "502": {
+                        "description": "AI provider failed to produce a result"
                     }
                 },
                 "security": [
@@ -2670,6 +2764,149 @@
                     },
                     "401": {
                         "description": "Not authenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "auth-cookie": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/ai-explainer/explanations/{id}": {
+            "get": {
+                "tags": [
+                    "8. AI Explainer"
+                ],
+                "summary": "Get a saved explanation",
+                "description": "Return one saved explanation of the authenticated user, with the follow-ups applied to it.",
+                "operationId": "getExplanation",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Explanation ID (the explanationId sent with the explain request)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "example": "650e8400-e29b-41d4-a716-446655440000"
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BadRequestResponse"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "Explanation retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AIExplanationDTO"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "404": {
+                        "description": "Explanation not found (or not the user's)"
+                    }
+                },
+                "security": [
+                    {
+                        "auth-cookie": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "8. AI Explainer"
+                ],
+                "summary": "Delete a saved explanation",
+                "description": "Delete an explanation saved automatically after an explain stream finished. Idempotent: succeeds even when the explanation does not exist or belongs to another user.",
+                "operationId": "deleteExplanation",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Explanation ID (the explanationId sent with the explain request)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "example": "650e8400-e29b-41d4-a716-446655440000"
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BadRequestResponse"
+                                }
+                            }
+                        }
+                    },
+                    "204": {
+                        "description": "Explanation deleted (or already absent)"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "auth-cookie": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/ai-explainer/explanations": {
+            "get": {
+                "tags": [
+                    "8. AI Explainer"
+                ],
+                "summary": "List saved explanations",
+                "description": "Return the authenticated user's 20 most recent saved explanations, newest first, including the follow-ups applied to each.",
+                "operationId": "getExplanations",
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BadRequestResponse"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "Saved explanations retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AIExplanationDTO"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
                     }
                 },
                 "security": [
@@ -6148,6 +6385,91 @@
                     "email"
                 ]
             },
+            "ExplainPhraseSuggestActionsRequest": {
+                "type": "object",
+                "description": "Request to suggest refine actions for a finished explanation",
+                "properties": {
+                    "phrase": {
+                        "type": "string",
+                        "description": "What the learner typed",
+                        "example": "hund",
+                        "maxLength": 255,
+                        "minLength": 1
+                    },
+                    "language": {
+                        "type": "string",
+                        "description": "Language of the word/phrase",
+                        "enum": [
+                            "POLISH",
+                            "ENGLISH",
+                            "GERMAN",
+                            "FRENCH",
+                            "SPANISH",
+                            "ITALIAN",
+                            "NORWEGIAN",
+                            "RUSSIAN",
+                            "SLOVENIAN"
+                        ],
+                        "example": "NORWEGIAN"
+                    },
+                    "explanation": {
+                        "type": "string",
+                        "description": "The explanation text shown to the learner",
+                        "maxLength": 4000,
+                        "minLength": 1
+                    },
+                    "explanationId": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid",
+                        "description": "Id the explanation is stored under; when set, the detected kind is saved on it"
+                    }
+                },
+                "required": [
+                    "explanation",
+                    "language",
+                    "phrase"
+                ]
+            },
+            "ExplainPhraseSuggestActionsResponse": {
+                "type": "object",
+                "description": "What the learner asked about and which refine actions fit it",
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "description": "What the learner asked the explainer about; decides which refine actions make sense",
+                        "enum": [
+                            "WORD_OR_PHRASE",
+                            "GRAMMAR_OR_CONCEPT"
+                        ]
+                    },
+                    "actions": {
+                        "type": "array",
+                        "description": "Every action that fits the kind, most useful first; the UI shows the first few not yet used",
+                        "items": {
+                            "type": "string",
+                            "description": "Follow-up action applied to a previous phrase explanation",
+                            "enum": [
+                                "SIMPLER",
+                                "MORE_EXAMPLES",
+                                "SIMILAR_EXPRESSIONS",
+                                "COMMON_MISTAKES",
+                                "IN_MY_LANGUAGE",
+                                "USED_WITH"
+                            ]
+                        }
+                    },
+                    "emoji": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "One emoji representing the topic; null when the model returned none"
+                    }
+                }
+            },
             "ExplainPhraseFollowUpRequest": {
                 "type": "object",
                 "description": "Request to follow up on a previous AI explanation of a word or phrase",
@@ -6187,7 +6509,10 @@
                         "enum": [
                             "SIMPLER",
                             "MORE_EXAMPLES",
-                            "SIMILAR_EXPRESSIONS"
+                            "SIMILAR_EXPRESSIONS",
+                            "COMMON_MISTAKES",
+                            "IN_MY_LANGUAGE",
+                            "USED_WITH"
                         ]
                     },
                     "context": {
@@ -6198,6 +6523,15 @@
                         "description": "Optional context where the phrase is used",
                         "maxLength": 2000,
                         "minLength": 0
+                    },
+                    "explanationId": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid",
+                        "description": "Client-generated id under which the finished explanation is stored (and later deleted by). Nothing is stored when omitted.",
+                        "example": "650e8400-e29b-41d4-a716-446655440000"
                     }
                 },
                 "required": [
@@ -6206,6 +6540,50 @@
                     "phrase",
                     "previousExplanation"
                 ]
+            },
+            "ExplainPhraseEnhanceRequest": {
+                "type": "object",
+                "description": "What the learner typed into the explain input, to be rewritten into a clearer request",
+                "properties": {
+                    "prompt": {
+                        "type": "string",
+                        "description": "What the learner has typed so far",
+                        "example": "tell me more about a word contraction",
+                        "maxLength": 255,
+                        "minLength": 1
+                    },
+                    "language": {
+                        "type": "string",
+                        "description": "Language the learner is asking about",
+                        "enum": [
+                            "POLISH",
+                            "ENGLISH",
+                            "GERMAN",
+                            "FRENCH",
+                            "SPANISH",
+                            "ITALIAN",
+                            "NORWEGIAN",
+                            "RUSSIAN",
+                            "SLOVENIAN"
+                        ],
+                        "example": "ENGLISH"
+                    }
+                },
+                "required": [
+                    "language",
+                    "prompt"
+                ]
+            },
+            "ExplainPhraseEnhanceResponse": {
+                "type": "object",
+                "description": "The learner's request rewritten to be clearer",
+                "properties": {
+                    "prompt": {
+                        "type": "string",
+                        "description": "Improved request, at most 255 characters",
+                        "maxLength": 255
+                    }
+                }
             },
             "ExplainPhraseRequest": {
                 "type": "object",
@@ -6253,6 +6631,15 @@
                         "example": "Please focus on how this is used in everyday conversation",
                         "maxLength": 500,
                         "minLength": 0
+                    },
+                    "explanationId": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid",
+                        "description": "Client-generated id under which the finished explanation is stored (and later deleted by). Nothing is stored when omitted.",
+                        "example": "650e8400-e29b-41d4-a716-446655440000"
                     }
                 },
                 "required": [
@@ -7228,6 +7615,82 @@
                     }
                 }
             },
+            "AIExplanationDTO": {
+                "type": "object",
+                "description": "An explanation saved after an explain stream finished, with the follow-ups applied to it",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "phrase": {
+                        "type": "string"
+                    },
+                    "language": {
+                        "type": "string",
+                        "description": "Supported languages in the platform",
+                        "enum": [
+                            "POLISH",
+                            "ENGLISH",
+                            "GERMAN",
+                            "FRENCH",
+                            "SPANISH",
+                            "ITALIAN",
+                            "NORWEGIAN",
+                            "RUSSIAN",
+                            "SLOVENIAN"
+                        ]
+                    },
+                    "explanation": {
+                        "type": "string"
+                    },
+                    "followUps": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "Text of each follow-up already applied, keyed by action"
+                    },
+                    "kind": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Null for entries saved before the kind was recorded",
+                        "enum": [
+                            "WORD_OR_PHRASE",
+                            "GRAMMAR_OR_CONCEPT"
+                        ]
+                    },
+                    "emoji": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "One emoji representing the topic; null for entries saved before it was recorded"
+                    },
+                    "suggestedActions": {
+                        "type": "array",
+                        "description": "Refine actions that fit the kind in default order; empty when the kind is unknown",
+                        "items": {
+                            "type": "string",
+                            "description": "Follow-up action applied to a previous phrase explanation",
+                            "enum": [
+                                "SIMPLER",
+                                "MORE_EXAMPLES",
+                                "SIMILAR_EXPRESSIONS",
+                                "COMMON_MISTAKES",
+                                "IN_MY_LANGUAGE",
+                                "USED_WITH"
+                            ]
+                        }
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
             "UiLocale": {
                 "type": "string",
                 "description": "UI locale for user-facing content (matches ord-frontend Paraglide: en, pl, de)",
@@ -7349,7 +7812,18 @@
                 "enum": [
                     "SIMPLER",
                     "MORE_EXAMPLES",
-                    "SIMILAR_EXPRESSIONS"
+                    "SIMILAR_EXPRESSIONS",
+                    "COMMON_MISTAKES",
+                    "IN_MY_LANGUAGE",
+                    "USED_WITH"
+                ]
+            },
+            "ExplainPhraseKind": {
+                "type": "string",
+                "description": "What the learner asked the explainer about; decides which refine actions make sense",
+                "enum": [
+                    "WORD_OR_PHRASE",
+                    "GRAMMAR_OR_CONCEPT"
                 ]
             },
             "PhraseType": {
