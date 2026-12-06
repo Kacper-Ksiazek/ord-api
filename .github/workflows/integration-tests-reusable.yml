@@ -46,3 +46,57 @@ jobs:
           NO_COLOR: '1'
           INTEGRATION_TESTS: 'true'
           OPEN_AI_KEY: ${{ secrets.OPEN_AI_KEY }}
+
+      # Per-class timings land in the job summary so slow (real-OpenAI) test classes
+      # are visible without downloading the reports.
+      - name: Summarize slowest test classes
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob
+          from collections import defaultdict
+          import xml.etree.ElementTree as ET
+
+          # Kotest puts the context name (e.g. "Positive") in testcase classname, so group by a
+          # fully-qualified classname when present, otherwise by the report's suite name.
+          times = defaultdict(float)
+          counts = defaultdict(int)
+          cases = []
+          for path in glob.glob("target/surefire-reports/TEST-*.xml"):
+              try:
+                  root = ET.parse(path).getroot()
+              except ET.ParseError:
+                  continue
+              suite = root.get("name", path)
+              for case in root.iter("testcase"):
+                  classname = case.get("classname") or ""
+                  group = classname if "." in classname else suite
+                  time = float(case.get("time") or 0)
+                  times[group] += time
+                  counts[group] += 1
+                  cases.append((time, group, f"{classname} > {case.get('name', '?')}"))
+
+          if not cases:
+              print("### Test timings\n\n_No surefire reports found._")
+          else:
+              print("### Slowest test classes\n")
+              print(f"Total: {len(cases)} tests, {sum(times.values()):.0f}s across {len(times)} groups\n")
+              print("| Time (s) | Tests | Class |\n|---:|---:|---|")
+              for group in sorted(times, key=times.get, reverse=True)[:20]:
+                  print(f"| {times[group]:.1f} | {counts[group]} | `{group}` |")
+              print("\n### Slowest tests\n")
+              print("| Time (s) | Class | Test |\n|---:|---|---|")
+              for time, group, name in sorted(cases, reverse=True)[:20]:
+                  print(f"| {time:.1f} | `{group.rsplit('.', 1)[-1]}` | {name.replace('|', '/')} |")
+          PY
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-reports
+          path: |
+            target/surefire-reports/
+            target/test-run.log
+          if-no-files-found: ignore
+          retention-days: 30
