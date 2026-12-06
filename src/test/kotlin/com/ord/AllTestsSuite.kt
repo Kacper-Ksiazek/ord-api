@@ -1,6 +1,7 @@
 package com.ord
 
 import com.ord.controllers.AllControllersTestsSuite
+import com.ord.core.ai_provider.OpenAIRetryPolicyTest
 import com.ord.core.auth.email.OtpEmailCopyCatalogTest
 import com.ord.e2e.TestE2eUserProvisioner
 import com.ord.openapi.TestOpenApiSpec
@@ -24,6 +25,7 @@ import org.junit.platform.suite.api.SuiteDisplayName
         RecencyBucketCalculatorTest::class,
         ConversationActivityCalculatorTest::class,
         HomeMapperTest::class,
+        OpenAIRetryPolicyTest::class,
         TestE2eWorkerFlywaySeed::class,
         TestE2eUserProvisioner::class,
         TestE2eWhitelistGuard::class,

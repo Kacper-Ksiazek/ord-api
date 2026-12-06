@@ -20,7 +20,8 @@ class OpenAIProperties(
 
     // Retry configurations
     var retryMaxAttempts: Int = 3,
-    var retryBackoffSeconds: Long = 2
+    var retryBackoffSeconds: Long = 2,
+    var retryMaxBackoffSeconds: Long = 30,
 ) {
     val authenticationHeaderValue: String
         get() = "Bearer $apiKey"
