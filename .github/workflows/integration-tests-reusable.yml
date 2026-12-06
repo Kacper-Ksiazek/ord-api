@@ -48,16 +48,14 @@ jobs:
           OPEN_AI_KEY: ${{ secrets.OPEN_AI_KEY }}
 
       # Timings land in the job summary so slow test classes are visible without downloading
-      # the reports. Per-class times (incl. Spring context / Testcontainers startup) come from
-      # TestClassTimingListener's CSV; surefire XML only knows the @Nested display name.
+      # the reports. Both tables read TestClassTimingListener's CSVs: surefire XML only knows the
+      # @Nested display name and misses class setup (Spring context / Testcontainers startup).
       - name: Summarize slowest test classes
         if: always()
         run: |
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import csv
-          import glob
           import os
-          import xml.etree.ElementTree as ET
 
           reports = "target/surefire-reports"
 
@@ -78,23 +76,20 @@ jobs:
               for seconds, tests, name in sorted(classes, reverse=True)[:20]:
                   print(f"| {seconds:.1f} | {seconds / total:.0%} | {tests} | `{name.rsplit('.', 1)[-1]}` |")
 
+          cases_path = os.path.join(reports, "test-case-timings.csv")
           cases = []
-          for path in glob.glob(os.path.join(reports, "TEST-*.xml")):
-              try:
-                  root = ET.parse(path).getroot()
-              except ET.ParseError:
-                  continue
-              for case in root.iter("testcase"):
-                  label = f"{case.get('classname', '?')} > {case.get('name', '?')}"
-                  cases.append((float(case.get("time") or 0), label.replace("|", "/")))
+          if os.path.exists(cases_path):
+              with open(cases_path) as f:
+                  for row in csv.DictReader(f):
+                      cases.append((int(row["duration_ms"]) / 1000, row["class"].rsplit(".", 1)[-1], row["test"]))
 
           print("\n### Slowest tests\n")
           if not cases:
-              print("_No surefire reports found._")
+              print("_No test-case-timings.csv found._")
           else:
-              print("| Time (s) | Test |\n|---:|---|")
-              for seconds, label in sorted(cases, reverse=True)[:20]:
-                  print(f"| {seconds:.1f} | {label} |")
+              print("| Time (s) | Class | Test |\n|---:|---|---|")
+              for seconds, cls, test in sorted(cases, reverse=True)[:20]:
+                  print(f"| {seconds:.1f} | `{cls}` | {test.replace('|', '/')} |")
           PY
 
       - name: Upload test reports

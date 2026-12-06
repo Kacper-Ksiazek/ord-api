@@ -2,7 +2,6 @@ package com.ord.testing_utils.timing
 
 import org.junit.platform.engine.TestExecutionResult
 import org.junit.platform.engine.support.descriptor.ClassSource
-import org.junit.platform.engine.support.descriptor.MethodSource
 import org.junit.platform.launcher.TestExecutionListener
 import org.junit.platform.launcher.TestIdentifier
 import org.junit.platform.launcher.TestPlan
@@ -13,42 +12,91 @@ import java.nio.file.StandardOpenOption
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Records wall-clock time per top-level test class, including class-level setup such as
- * Spring context and Testcontainers startup, which surefire XML reports do not capture.
+ * Records wall-clock time per top-level test class (including class-level setup such as
+ * Spring context and Testcontainers startup) and per test, which surefire XML reports
+ * cannot attribute to a class in AllTestsSuite mode.
  *
- * Writes `target/surefire-reports/test-timings.csv`; CI turns it into a job summary.
+ * Writes `target/surefire-reports/test-timings.csv` (per class) and
+ * `target/surefire-reports/test-case-timings.csv` (per test); CI turns them into a job summary.
  * Registered via `META-INF/services/org.junit.platform.launcher.TestExecutionListener`.
  */
 class TestClassTimingListener : TestExecutionListener {
 
     private data class ClassTiming(val startedAtNanos: Long, var durationMillis: Long = 0, var tests: Int = 0)
 
-    private val timings = ConcurrentHashMap<String, ClassTiming>()
+    private data class TestCaseTiming(val className: String, val name: String, val durationMillis: Long)
 
-    override fun executionStarted(testIdentifier: TestIdentifier) {
-        val className = topLevelTestClassName(testIdentifier) ?: return
-        timings.putIfAbsent(className, ClassTiming(System.nanoTime()))
+    private var testPlan: TestPlan? = null
+    private val classTimings = ConcurrentHashMap<String, ClassTiming>()
+    private val testStartedAtNanos = ConcurrentHashMap<String, Long>()
+    private val testCaseTimings = mutableListOf<TestCaseTiming>()
+
+    override fun testPlanExecutionStarted(testPlan: TestPlan) {
+        this.testPlan = testPlan
     }
 
-    override fun executionFinished(testIdentifier: TestIdentifier, testExecutionResult: TestExecutionResult) {
+    override fun executionStarted(testIdentifier: TestIdentifier) {
         if (testIdentifier.isTest) {
-            val source = testIdentifier.source.orElse(null) as? MethodSource ?: return
-            timings[outerClassName(source.className)]?.let { it.tests++ }
+            testStartedAtNanos[testIdentifier.uniqueId] = System.nanoTime()
             return
         }
         val className = topLevelTestClassName(testIdentifier) ?: return
-        timings[className]?.let { it.durationMillis = (System.nanoTime() - it.startedAtNanos) / 1_000_000 }
+        classTimings.putIfAbsent(className, ClassTiming(System.nanoTime()))
+    }
+
+    override fun executionFinished(testIdentifier: TestIdentifier, testExecutionResult: TestExecutionResult) {
+        val now = System.nanoTime()
+        if (testIdentifier.isTest) {
+            recordTestCase(testIdentifier, now)
+            return
+        }
+        val className = topLevelTestClassName(testIdentifier) ?: return
+        classTimings[className]?.let { it.durationMillis = (now - it.startedAtNanos) / 1_000_000 }
     }
 
     override fun testPlanExecutionFinished(testPlan: TestPlan) {
-        if (timings.isEmpty()) return
-        val file = Path.of("target", "surefire-reports", "test-timings.csv")
-        Files.createDirectories(file.parent)
-        val header = if (Files.exists(file)) "" else "class,duration_ms,tests\n"
-        val rows = timings.entries
-            .sortedByDescending { it.value.durationMillis }
-            .joinToString("") { (name, timing) -> "$name,${timing.durationMillis},${timing.tests}\n" }
-        Files.writeString(file, header + rows, StandardOpenOption.CREATE, StandardOpenOption.APPEND)
+        if (classTimings.isNotEmpty()) {
+            writeCsv(
+                "test-timings.csv",
+                listOf("class", "duration_ms", "tests"),
+                classTimings.entries
+                    .sortedByDescending { it.value.durationMillis }
+                    .map { (name, timing) -> listOf(name, timing.durationMillis.toString(), timing.tests.toString()) },
+            )
+        }
+        if (testCaseTimings.isNotEmpty()) {
+            writeCsv(
+                "test-case-timings.csv",
+                listOf("class", "test", "duration_ms"),
+                synchronized(testCaseTimings) { testCaseTimings.sortedByDescending { it.durationMillis } }
+                    .map { listOf(it.className, it.name, it.durationMillis.toString()) },
+            )
+        }
+    }
+
+    private fun recordTestCase(testIdentifier: TestIdentifier, finishedAtNanos: Long) {
+        val startedAtNanos = testStartedAtNanos.remove(testIdentifier.uniqueId) ?: return
+        val plan = testPlan ?: return
+
+        // Walk up to the top-level class, collecting @Nested display names on the way.
+        val path = mutableListOf(testIdentifier.displayName.removeSuffix("()"))
+        var parent = plan.getParent(testIdentifier).orElse(null)
+        while (parent != null) {
+            val className = topLevelTestClassName(parent)
+            if (className != null) {
+                classTimings[className]?.let { it.tests++ }
+                synchronized(testCaseTimings) {
+                    testCaseTimings += TestCaseTiming(
+                        className = className,
+                        name = path.reversed().joinToString(" > "),
+                        durationMillis = (finishedAtNanos - startedAtNanos) / 1_000_000,
+                    )
+                }
+                return
+            }
+            path += parent.displayName
+            parent = plan.getParent(parent).orElse(null)
+        }
     }
 
     /** Only top-level classes count; `@Nested` classes and `@Suite` aggregators are skipped. */
@@ -59,5 +107,17 @@ class TestClassTimingListener : TestExecutionListener {
         return testClass.name
     }
 
-    private fun outerClassName(className: String) = className.substringBefore('$')
+    /** Appends so several forks can share one file; the header is written only once. */
+    private fun writeCsv(fileName: String, header: List<String>, rows: List<List<String>>) {
+        val file = Path.of("target", "surefire-reports", fileName)
+        Files.createDirectories(file.parent)
+        val content = buildString {
+            if (!Files.exists(file)) appendLine(header.joinToString(",") { csvField(it) })
+            rows.forEach { row -> appendLine(row.joinToString(",") { csvField(it) }) }
+        }
+        Files.writeString(file, content, StandardOpenOption.CREATE, StandardOpenOption.APPEND)
+    }
+
+    private fun csvField(value: String) =
+        if (value.any { it == ',' || it == '"' || it == '\n' }) "\"${value.replace("\"", "\"\"")}\"" else value
 }
