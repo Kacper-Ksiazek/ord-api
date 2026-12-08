@@ -6,13 +6,10 @@ import com.ord.core.auth.repositories.OtpCodeRepository
 import com.ord.core.ai_provider_usage.repositories.AiProviderUsageRepository
 import com.ord.core.langugae_proficiency.LanguageProficiencyRepository
 import com.ord.core.security.UserRepository
-import com.ord.features.bank.repository.BankRepository
-import com.ord.features.bank_group.repository.BankGroupRepository
 import com.ord.seeders.entities.BankGroupSeeder
 import com.ord.seeders.entities.BankSeeder
 import com.ord.testing_utils.api.clients.BanksAPIClient
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -27,8 +24,6 @@ import org.springframework.test.web.reactive.server.WebTestClient
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient
 class TestBankController @Autowired constructor(
-    private val bankRepository: BankRepository,
-    private val bankGroupRepository: BankGroupRepository,
     private val bankSeeder: BankSeeder,
     private val bankGroupSeeder: BankGroupSeeder,
     webClient: WebTestClient,
@@ -48,12 +43,6 @@ class TestBankController @Autowired constructor(
     aiProviderUsageRepository = aiProviderUsageRepository,
 ) {
     private val banksAPIClient = BanksAPIClient(webClient)
-
-    @AfterEach
-    fun cleanup() {
-        bankRepository.deleteAll().block()
-        bankGroupRepository.deleteAll().block()
-    }
 
     @Nested
     @DisplayName("[GET] /api/v1/banks")

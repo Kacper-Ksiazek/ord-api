@@ -35,7 +35,6 @@ import com.ord.features.bank.repository.BankRepository
 import com.ord.features.bank.service.BankService
 import com.ord.seeders.entities.BankGroupSeeder
 import com.ord.seeders.entities.BankSeeder
-import com.ord.seeders.entities.UserSeeder
 import com.ord.seeders.entities.WordSeeder
 import com.ord.seeders.factories.WordFactory
 import com.ord.shared.api.dto.responses.PaginatedDataResponse
@@ -74,7 +73,6 @@ class TestWordCRUDController @Autowired constructor(
     private val bankRepository: BankRepository,
     private val bankSeeder: BankSeeder,
     private val bankService: BankService,
-    private val userSeeder: UserSeeder,
     private val wordSeeder: WordSeeder,
     private val bankGroupSeeder: BankGroupSeeder,
     private var wordMockFactory: WordFactory,
@@ -183,7 +181,7 @@ class TestWordCRUDController @Autowired constructor(
             @Test
             fun `200 - All words should belong to the user who requested them`() {
                 // Generate a few random words for different user
-                val anotherUser = userSeeder.seedOneEntity()
+                val anotherUser = seedOtherUser()
 
                 wordSeeder.seedMultipleEntitiesForUser(
                     userId = anotherUser.id!!,
@@ -818,7 +816,7 @@ class TestWordCRUDController @Autowired constructor(
 
             @Test
             fun `404 - Word cannot be fetched by other user than the one who created it`() {
-                val anotherUser = userSeeder.seedOneEntity()
+                val anotherUser = seedOtherUser()
                 val word = wordSeeder.seedOneEntityForUser(anotherUser.id!!)
 
                 val response = wordsAPIClient.getWord(
@@ -984,7 +982,7 @@ class TestWordCRUDController @Autowired constructor(
 
             @Test
             fun `201 - Word can be created even with bank name identical to another bank name but for different user`() {
-                val anotherUser = userSeeder.seedOneEntity()
+                val anotherUser = seedOtherUser()
                 val bankOfAnotherUser = bankSeeder.seedOneEntityForUser(anotherUser)
 
                 val request = createDefaultWordRequest(
@@ -1054,7 +1052,7 @@ class TestWordCRUDController @Autowired constructor(
 
             @Test
             fun `404 - Word cannot be created with bankId referring to a bank of another user`() {
-                val anotherUser = userSeeder.seedOneEntity()
+                val anotherUser = seedOtherUser()
                 val bankOfAnotherUser = bankSeeder.seedOneEntityForUser(anotherUser)
 
                 val request = createDefaultWordRequest(
@@ -1156,7 +1154,7 @@ class TestWordCRUDController @Autowired constructor(
 
             @Test
             fun `200 - Word can be updated with bankToCreate name identical to another bank name but for different user`() {
-                val anotherUser = userSeeder.seedOneEntity()
+                val anotherUser = seedOtherUser()
                 val word = wordSeeder.seedOneEntityForUser(authenticatedUser.userInfo.id)
                 val bankOfAnotherUser = bankSeeder.seedOneEntityForUser(anotherUser)
 
@@ -1262,7 +1260,7 @@ class TestWordCRUDController @Autowired constructor(
 
             @Test
             fun `404 - Word cannot be updated with bankId referring to a bank of another user`() {
-                val anotherUser = userSeeder.seedOneEntity()
+                val anotherUser = seedOtherUser()
                 val word = wordSeeder.seedOneEntityForUser(authenticatedUser.userInfo.id)
                 val bankOfAnotherUser = bankSeeder.seedOneEntityForUser(anotherUser)
 
@@ -1312,7 +1310,7 @@ class TestWordCRUDController @Autowired constructor(
 
             @Test
             fun `404 - Word cannot be updated by other user than the one who created it`() {
-                val anotherUser = userSeeder.seedOneEntity()
+                val anotherUser = seedOtherUser()
                 val word = wordSeeder.seedOneEntityForUser(anotherUser.id!!)
                 val updateRequest = createDefaultUpdateWordRequest()
 
@@ -1392,7 +1390,7 @@ class TestWordCRUDController @Autowired constructor(
 
             @Test
             fun `404 - Word can be deleted only by its owner`() {
-                val anotherUser = userSeeder.seedOneEntity()
+                val anotherUser = seedOtherUser()
                 val word = wordSeeder.seedOneEntityForUser(anotherUser.id!!, bankId = null)
 
                 // Verify word exists for the other user
@@ -1615,7 +1613,7 @@ class TestWordCRUDController @Autowired constructor(
 
             @Test
             fun `404 - Word's bank cannot be changed by other user than the one who created it`() {
-                val anotherUser = userSeeder.seedOneEntity()
+                val anotherUser = seedOtherUser()
                 val wordEntity = wordSeeder.seedOneEntityForUser(anotherUser.id!!)
 
                 val bankOfAnotherUser = bankSeeder.seedOneEntityForUser(anotherUser)
@@ -1657,7 +1655,7 @@ class TestWordCRUDController @Autowired constructor(
 
             @Test
             fun `404 - Word's bank cannot be changed if bank does not belong to the user`() {
-                val anotherUser = userSeeder.seedOneEntity()
+                val anotherUser = seedOtherUser()
                 val wordEntity = wordSeeder.seedOneEntityForUser(authenticatedUser.userInfo.id)
                 val bank = bankSeeder.seedOneEntityForUser(anotherUser)
 
@@ -1902,7 +1900,7 @@ class TestWordCRUDController @Autowired constructor(
         inner class Negative {
             @Test
             fun `401 - Anonymous user cannot change words' bank`() {
-                val anotherUser = userSeeder.seedOneEntity()
+                val anotherUser = seedOtherUser()
                 val initialBank = bankSeeder.seedOneEntityForUser(anotherUser)
                 val wordEntities = wordSeeder.seedMultipleEntitiesForUser(
                     userId = anotherUser.id!!,
@@ -1932,7 +1930,7 @@ class TestWordCRUDController @Autowired constructor(
 
             @Test
             fun `404 - Words' bank cannot be changed by other user than the one who created them`() {
-                val anotherUser = userSeeder.seedOneEntity()
+                val anotherUser = seedOtherUser()
                 val initialBank = bankSeeder.seedOneEntityForUser(anotherUser)
                 val bankToChange = bankSeeder.seedOneEntityForUser(authenticatedUser.userInfo)
 
@@ -1995,7 +1993,7 @@ class TestWordCRUDController @Autowired constructor(
 
             @Test
             fun `404 - Words' bank cannot be changed if bank does not belong to the user`() {
-                val anotherUser = userSeeder.seedOneEntity()
+                val anotherUser = seedOtherUser()
                 val initialBank = bankSeeder.seedOneEntityForUser(authenticatedUser.userInfo)
                 val bankOfAnotherUser = bankSeeder.seedOneEntityForUser(anotherUser)
 
@@ -2262,7 +2260,7 @@ class TestWordCRUDController @Autowired constructor(
 
             @Test
             fun `404 - Word's property cannot be toggled by other user than the one who created it`() {
-                val anotherUser: UserEntity = userSeeder.seedOneEntity()
+                val anotherUser: UserEntity = seedOtherUser()
                 val wordEntity: WordEntity = wordSeeder.seedOneEntityForUser(anotherUser.id!!)
 
                 val response = wordsAPIClient.togglePropertyForOneWord(
@@ -2402,7 +2400,7 @@ class TestWordCRUDController @Autowired constructor(
             @ParameterizedTest
             @EnumSource(WordToggleableProperty::class)
             fun `200 - Word of another user should not be toggled`(property: WordToggleableProperty) {
-                val anotherUser: UserEntity = userSeeder.seedOneEntity()
+                val anotherUser: UserEntity = seedOtherUser()
 
                 val wordEntities: List<WordEntity> = wordSeeder.seedMultipleEntitiesForUser(
                     userId = authenticatedUser.userInfo.id
@@ -2497,7 +2495,7 @@ class TestWordCRUDController @Autowired constructor(
 
             @Test
             fun `404 - When all words do not belong to the user`() {
-                val anotherUser: UserEntity = userSeeder.seedOneEntity()
+                val anotherUser: UserEntity = seedOtherUser()
 
                 val wordEntities: List<WordEntity> = wordSeeder.seedMultipleEntitiesForUser(
                     userId = anotherUser.id!!

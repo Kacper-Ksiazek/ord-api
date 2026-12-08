@@ -30,11 +30,6 @@ class WordSeeder(
         return saved
     }
 
-    override fun deleteAll() {
-        wordProgressRepository.deleteAll().block()
-        wordRepository.deleteAll().block()
-    }
-
     fun saveMany(entities: List<WordEntity>, withProgress: Boolean = true): List<WordEntity> {
         val saved = wordRepository.saveAll(entities).collectList().block()!!
         if (withProgress) {

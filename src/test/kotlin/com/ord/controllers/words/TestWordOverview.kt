@@ -10,10 +10,8 @@ import com.ord.core.security.UserRepository
 import com.ord.core.word.api.crud.requests.dto.CreateWordRequest
 import com.ord.core.word.api.crud.requests.enums.WordToggleableProperty
 import com.ord.core.word.models.word.enums.WordType
-import com.ord.core.word.repositories.WordRepository
 import com.ord.testing_utils.api.clients.WordsAPIClient
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -28,7 +26,6 @@ import org.springframework.test.web.reactive.server.WebTestClient
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient
 class TestWordOverview @Autowired constructor(
-    private val wordRepository: WordRepository,
     webClient: WebTestClient,
     sessionProperties: SessionProperties,
     languageProficiencyRepository: LanguageProficiencyRepository,
@@ -46,11 +43,6 @@ class TestWordOverview @Autowired constructor(
     aiProviderUsageRepository = aiProviderUsageRepository,
 ) {
     private val wordsAPIClient = WordsAPIClient(webClient)
-
-    @AfterEach
-    fun cleanup() {
-        wordRepository.deleteAll().block()
-    }
 
     private fun createWordRequest(sourceWord: String, language: LanguageName = LanguageName.POLISH) =
         CreateWordRequest(

@@ -31,7 +31,6 @@ import com.ord.features.game.variants.shared.dto.api_requests.helpers.WordUserAn
 import com.ord.features.game.variants.shared.enums.WordAnswerScore
 import com.ord.features.user_activity_log.model.enums.UserActivityType
 import com.ord.features.user_activity_log.repository.UserActivityLogRepository
-import com.ord.seeders.entities.UserSeeder
 import com.ord.seeders.factories.WordFactory
 import com.ord.shared.utils.HIDDEN_CHARACTER
 import com.ord.testing_utils.api.clients.games.CrosswordGameAPIClient
@@ -52,7 +51,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.http.HttpStatus
-import org.springframework.test.annotation.DirtiesContext
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.web.reactive.server.WebTestClient
 import java.util.*
@@ -62,7 +60,6 @@ import java.util.*
 @AutoConfigureWebTestClient(timeout = "180000") // 3 minutes
 class TestCrosswordGameController @Autowired constructor(
     private val userActivityLogRepository: UserActivityLogRepository,
-    private val userSeeder: UserSeeder,
     private val wordMockFactory: WordFactory,
     private val wordRepository: WordRepository,
     private val wordProgressRepository: WordProgressRepository,
@@ -217,7 +214,6 @@ class TestCrosswordGameController @Autowired constructor(
         @Nested
         @DisplayName("Positive")
         @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-        @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
         inner class Positive {
             val authenticatedUser = mockAuthenticatedUser()
 
@@ -493,7 +489,6 @@ class TestCrosswordGameController @Autowired constructor(
         @Nested
         @DisplayName("Positive")
         @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-        @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
         inner class Positive {
             lateinit var authenticatedUser: MockedAuthenticatedUser
             lateinit var crosswordSavedInDb: OngoingCrosswordGameDTO
@@ -817,7 +812,7 @@ class TestCrosswordGameController @Autowired constructor(
             fun `404 - User cannot finish a game that does not belong to them`() {
                 val authenticatedUser: MockedAuthenticatedUser = mockAuthenticatedUser()
 
-                val otherUserId = userSeeder.seedOneEntity().id
+                val otherUserId = seedOtherUser().id
                 val crosswordSavedInDb = crosswordGameMocker.mockFromJsonSource(
                     userId = otherUserId!!,
                     difficulty = GameDifficulty.MEDIUM
@@ -842,7 +837,7 @@ class TestCrosswordGameController @Autowired constructor(
             fun `400 - Crossword cannot be finished with user answer to single word over 255 characters long`() {
                 val authenticatedUser: MockedAuthenticatedUser = mockAuthenticatedUser()
 
-                val otherUserId = userSeeder.seedOneEntity().id!!
+                val otherUserId = seedOtherUser().id!!
                 val crosswordSavedInDb = crosswordGameMocker.mockFromJsonSource(
                     userId = otherUserId,
                     difficulty = GameDifficulty.MEDIUM
@@ -872,7 +867,7 @@ class TestCrosswordGameController @Autowired constructor(
             fun `400 - Crossword cannot be finished with duration not in a proper format`() {
                 val authenticatedUser: MockedAuthenticatedUser = mockAuthenticatedUser()
 
-                val otherUserId = userSeeder.seedOneEntity().id
+                val otherUserId = seedOtherUser().id
                 val crosswordSavedInDb = crosswordGameMocker.mockFromJsonSource(
                     userId = otherUserId!!,
                     difficulty = GameDifficulty.MEDIUM

@@ -7,11 +7,9 @@ import com.ord.core.ai_provider_usage.repositories.AiProviderUsageRepository
 import com.ord.core.langugae_proficiency.LanguageProficiencyRepository
 import com.ord.core.langugae_proficiency.model.enums.LanguageName
 import com.ord.core.security.UserRepository
-import com.ord.core.word.repositories.WordRepository
 import com.ord.seeders.entities.WordSeeder
 import com.ord.testing_utils.api.clients.WordsAPIClient
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -26,7 +24,6 @@ import org.springframework.test.web.reactive.server.WebTestClient
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient
 class TestWordList @Autowired constructor(
-    private val wordRepository: WordRepository,
     private val wordSeeder: WordSeeder,
     webClient: WebTestClient,
     sessionProperties: SessionProperties,
@@ -45,11 +42,6 @@ class TestWordList @Autowired constructor(
     aiProviderUsageRepository = aiProviderUsageRepository,
 ) {
     private val wordsAPIClient = WordsAPIClient(webClient)
-
-    @AfterEach
-    fun cleanup() {
-        wordRepository.deleteAll().block()
-    }
 
     @Nested
     @DisplayName("[GET] /api/v1/words")

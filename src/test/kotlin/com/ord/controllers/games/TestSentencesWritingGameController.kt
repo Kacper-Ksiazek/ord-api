@@ -27,7 +27,6 @@ import com.ord.features.game.variants.shared.dto.api_requests.UnsafeStartGameReq
 import com.ord.features.game.variants.shared.enums.WordAnswerScore
 import com.ord.features.user_activity_log.model.enums.UserActivityType
 import com.ord.features.user_activity_log.repository.UserActivityLogRepository
-import com.ord.seeders.entities.UserSeeder
 import com.ord.seeders.factories.WordFactory
 import com.ord.testing_utils.api.clients.games.SentencesWritingGameAPIClient
 import com.ord.testing_utils.dto.MockedAuthenticatedUser
@@ -45,7 +44,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.http.HttpStatus
-import org.springframework.test.annotation.DirtiesContext
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.web.reactive.server.WebTestClient
 import java.util.UUID
@@ -55,7 +53,6 @@ import java.util.UUID
 @AutoConfigureWebTestClient(timeout = "180000") // 3 minutes
 class TestSentencesWritingGameController @Autowired constructor(
     private val userActivityLogRepository: UserActivityLogRepository,
-    private val userSeeder: UserSeeder,
     private val wordMockFactory: WordFactory,
     private val finishedGameMapper: FinishedGameMapper,
     private val wordRepository: WordRepository,
@@ -98,7 +95,6 @@ class TestSentencesWritingGameController @Autowired constructor(
         @Nested
         @DisplayName("Positive")
         @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-        @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
         inner class Positive {
             lateinit var authenticatedUser: MockedAuthenticatedUser
             lateinit var gameSavedInDb: OngoingSentencesWritingGameDTO
@@ -253,7 +249,6 @@ class TestSentencesWritingGameController @Autowired constructor(
         @Nested
         @DisplayName("Positive")
         @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-        @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
         inner class Positive {
             var finishedGameInDb: FinishedGameDTO? = null
             lateinit var completedOngoingGameId: UUID
@@ -393,7 +388,7 @@ class TestSentencesWritingGameController @Autowired constructor(
             fun `404 - User cannot finish a game that does not belong to them`() {
                 val authenticatedUser: MockedAuthenticatedUser = mockAuthenticatedUser()
 
-                val otherUserId = userSeeder.seedOneEntity().id
+                val otherUserId = seedOtherUser().id
                 val sentencesWritingSavedInDb = sentencesWritingGameMocker.mockFromJsonSource(
                     userId = otherUserId!!,
                     difficulty = GameDifficulty.MEDIUM

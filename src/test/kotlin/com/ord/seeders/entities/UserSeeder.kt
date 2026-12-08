@@ -23,8 +23,4 @@ class UserSeeder(
             )
         ).block()!!
     }
-
-    override fun deleteAll() {
-        userRepository.deleteAll().block()
-    }
 }

@@ -4,6 +4,9 @@
 # Usage:
 #   ./scripts/run-tests.sh smoke        # default — AI stubs, no real OpenAI calls
 #   ./scripts/run-tests.sh integration  # real OpenAI API (requires .env.test)
+#
+# Test classes run in parallel (see src/test/resources/junit-platform.properties).
+# Set PARALLEL_TESTS=false to run them one at a time, e.g. `PARALLEL_TESTS=false make test`.
 
 set -euo pipefail
 
@@ -35,6 +38,16 @@ case "$MODE" in
     ;;
   *)
     echo "Usage: $0 [smoke|integration]" >&2
+    exit 2
+    ;;
+esac
+
+PARALLEL_TESTS="${PARALLEL_TESTS:-true}"
+
+case "$PARALLEL_TESTS" in
+  true|false) ;;
+  *)
+    echo "ERROR: PARALLEL_TESTS must be true or false (got: $PARALLEL_TESTS)" >&2
     exit 2
     ;;
 esac
@@ -187,9 +200,11 @@ START_EPOCH=$(date +%s)
 LAST_PROGRESS_AT=-5
 
 TEST_CLASS="${TEST_CLASS:-com.ord.AllTestsSuite}"
+printf '%b\n' "${C_DIM}Parallel test classes: ${PARALLEL_TESTS}${C_RESET}"
 
 mvn -Dtest="$TEST_CLASS" \
   -DINTEGRATION_TESTS="${INTEGRATION_TESTS:-false}" \
+  -Djunit.jupiter.execution.parallel.enabled="$PARALLEL_TESTS" \
   -Dsurefire.parallel=none \
   -DforkCount=1 \
   -DreuseForks=false \

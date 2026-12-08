@@ -7,11 +7,4 @@ interface SeederInterface<TEntity> {
     fun seedOneEntity(data: TEntity? = null): TEntity {
         throw RuntimeException("Method not allowed")
     }
-
-    /**
-     * Delete all rows from the database
-     */
-    fun deleteAll() {
-        throw RuntimeException("Method not allowed")
-    }
 }

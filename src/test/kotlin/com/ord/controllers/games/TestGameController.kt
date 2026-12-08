@@ -28,7 +28,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.http.HttpStatus
-import org.springframework.test.annotation.DirtiesContext
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.web.reactive.server.WebTestClient
 
@@ -105,7 +104,6 @@ class TestGameController @Autowired constructor(
         @Nested
         @DisplayName("Positive")
         @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-        @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
         inner class Positive {
             @Test
             fun `200 - Crossword game can be canceled`() {
@@ -140,7 +138,6 @@ class TestGameController @Autowired constructor(
         @Nested
         @DisplayName("Negative")
         @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-        @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
         inner class Negative {
             @Test
             fun `404 - Game cannot be cancelled twice`() {

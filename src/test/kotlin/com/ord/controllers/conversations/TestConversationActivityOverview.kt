@@ -17,7 +17,6 @@ import com.ord.testing_utils.api.clients.ConversationAPIClient
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -55,11 +54,6 @@ class TestConversationActivityOverview @Autowired constructor(
     aiProviderUsageRepository = aiProviderUsageRepository
 ) {
     private val conversationAPIClient = ConversationAPIClient(webClient)
-
-    @AfterEach
-    fun cleanup() {
-        conversationRepository.deleteAll().block()
-    }
 
     private fun createConversationAt(userId: UUID, createdAt: Instant): ConversationEntity {
         return conversationRepository.save(

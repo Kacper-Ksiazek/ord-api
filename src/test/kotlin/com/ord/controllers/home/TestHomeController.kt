@@ -28,7 +28,6 @@ import com.ord.features.home.model.parts.HomeActivityDay
 import com.ord.testing_utils.api.clients.HomeAPIClient
 import io.kotest.matchers.maps.shouldContainExactly
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -68,14 +67,6 @@ class TestHomeController @Autowired constructor(
     aiProviderUsageRepository = aiProviderUsageRepository,
 ) {
     private val homeAPIClient = HomeAPIClient(webClient)
-
-    @AfterEach
-    fun cleanup() {
-        conversationMessageRepository.deleteAll().block()
-        conversationRepository.deleteAll().block()
-        finishedGameRepository.deleteAll().block()
-        wordRepository.deleteAll().block()
-    }
 
     @Nested
     @DisplayName("[GET] /api/v1/home")
