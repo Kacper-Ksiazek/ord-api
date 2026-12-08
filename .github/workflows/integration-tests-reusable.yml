@@ -46,3 +46,96 @@ jobs:
           NO_COLOR: '1'
           INTEGRATION_TESTS: 'true'
           OPEN_AI_KEY: ${{ secrets.OPEN_AI_KEY }}
+
+      # Timings land in the job summary so slow test classes and OpenAI latency are visible without
+      # downloading the reports. All tables read TestClassTimingListener's CSVs: surefire XML only
+      # knows the @Nested display name and misses class setup (Spring context / Testcontainers startup).
+      - name: Summarize test and OpenAI timings
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import csv
+          import os
+
+          reports = "target/surefire-reports"
+
+          timings_path = os.path.join(reports, "test-timings.csv")
+          classes = []
+          if os.path.exists(timings_path):
+              with open(timings_path) as f:
+                  for row in csv.DictReader(f):
+                      classes.append((int(row["duration_ms"]) / 1000, int(row["tests"]), row["class"]))
+
+          print("### Slowest test classes\n")
+          if not classes:
+              print("_No test-timings.csv found._")
+          else:
+              total = sum(c[0] for c in classes)
+              print(f"{len(classes)} classes, {total:.0f}s in total (includes class setup)\n")
+              print("| Time (s) | Share | Tests | Class |\n|---:|---:|---:|---|")
+              for seconds, tests, name in sorted(classes, reverse=True)[:20]:
+                  print(f"| {seconds:.1f} | {seconds / total:.0%} | {tests} | `{name.rsplit('.', 1)[-1]}` |")
+
+          cases_path = os.path.join(reports, "test-case-timings.csv")
+          cases = []
+          if os.path.exists(cases_path):
+              with open(cases_path) as f:
+                  for row in csv.DictReader(f):
+                      cases.append((int(row["duration_ms"]) / 1000, row["class"].rsplit(".", 1)[-1], row["test"]))
+
+          print("\n### Slowest tests\n")
+          if not cases:
+              print("_No test-case-timings.csv found._")
+          else:
+              print("| Time (s) | Class | Test |\n|---:|---|---|")
+              for seconds, cls, test in sorted(cases, reverse=True)[:20]:
+                  print(f"| {seconds:.1f} | `{cls}` | {test.replace('|', '/')} |")
+
+          calls_path = os.path.join(reports, "openai-call-timings.csv")
+          calls = []
+          if os.path.exists(calls_path):
+              with open(calls_path) as f:
+                  calls = list(csv.DictReader(f))
+
+          def pct(values, q):
+              if not values:
+                  return "-"
+              values = sorted(values)
+              return f"{values[round(q * (len(values) - 1))] / 1000:.1f}"
+
+          print("\n### OpenAI calls by operation\n")
+          if not calls:
+              print("_No openai-call-timings.csv found._")
+          else:
+              openai_total = sum(int(c["total_ms"]) for c in calls) / 1000
+              test_total = sum(c[0] for c in classes)
+              share = f" ({openai_total / test_total:.0%} of test time)" if test_total else ""
+              print(f"{len(calls)} successful calls, {openai_total:.0f}s waiting for OpenAI{share}. "
+                    "TTFT is measured for streamed calls only.\n")
+              by_operation = {}
+              for c in calls:
+                  by_operation.setdefault(c["operation"], []).append(c)
+              print("| Operation | Calls | Streamed | TTFT p50 (s) | TTFT p95 (s) | Total p50 (s) | Total p95 (s) | Sum (s) | Avg out tokens |")
+              print("|---|---:|:---:|---:|---:|---:|---:|---:|---:|")
+              rows = []
+              for operation, items in by_operation.items():
+                  ttft = [int(c["ttft_ms"]) for c in items if c["ttft_ms"]]
+                  total = [int(c["total_ms"]) for c in items]
+                  out_tokens = sum(int(c["output_tokens"]) for c in items) / len(items)
+                  streamed = "yes" if any(c["streamed"] == "true" for c in items) else "no"
+                  rows.append((sum(total), operation, len(items), streamed, ttft, total, out_tokens))
+              for total_sum, operation, count, streamed, ttft, total, out_tokens in sorted(rows, reverse=True):
+                  print(f"| `{operation}` | {count} | {streamed} | {pct(ttft, 0.5)} | {pct(ttft, 0.95)} "
+                        f"| {pct(total, 0.5)} | {pct(total, 0.95)} | {total_sum / 1000:.1f} | {out_tokens:.0f} |")
+          PY
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-reports
+          path: |
+            target/surefire-reports/
+            target/test-run.log
+          if-no-files-found: ignore
+          retention-days: 30
