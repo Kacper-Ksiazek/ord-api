@@ -611,7 +611,8 @@ class TestAIExplainerController @Autowired constructor(
 
         /**
          * The stubbed AI client ends the stream without waiting for the fire-and-forget write that follows it
-         * (the real stream does wait), so tests poll until the expected state shows up.
+         * (the real stream does wait), so tests poll until the expected state shows up. Under parallel test load
+         * the write can take a few seconds, hence the generous limit.
          */
         private fun awaitSaved(
             id: UUID,
@@ -620,7 +621,7 @@ class TestAIExplainerController @Autowired constructor(
             var saved = findSavedNow(id)
             var attempts = 0
 
-            while (!condition(saved) && attempts < 30) {
+            while (!condition(saved) && attempts < 100) {
                 Thread.sleep(100)
                 saved = findSavedNow(id)
                 attempts++
@@ -630,6 +631,19 @@ class TestAIExplainerController @Autowired constructor(
         }
 
         private fun findSaved(id: UUID) = awaitSaved(id)
+
+        /**
+         * Explains "hund" under [id] and waits until the explanation row exists: follow-ups and suggest-actions
+         * only UPDATE that row, so sending them before the INSERT lands would silently update nothing.
+         */
+        private fun explainAndAwaitSaved(id: UUID): String {
+            val explanation = aiExplainerAPIClient.explainPhrase(
+                body = ExplainPhraseRequest(phrase = "hund", language = LanguageName.NORWEGIAN, explanationId = id),
+                user = authenticatedUser
+            ).explanation
+            awaitSaved(id) shouldNotBe null
+            return explanation
+        }
 
         @Test
         fun `should save the explanation when the explain stream finishes`() {
@@ -661,10 +675,7 @@ class TestAIExplainerController @Autowired constructor(
         @Test
         fun `should store a follow-up on the existing entry`() {
             val id = UUID.randomUUID()
-            val explanation = aiExplainerAPIClient.explainPhrase(
-                body = ExplainPhraseRequest(phrase = "hund", language = LanguageName.NORWEGIAN, explanationId = id),
-                user = authenticatedUser
-            ).explanation
+            val explanation = explainAndAwaitSaved(id)
 
             aiExplainerAPIClient.followUpExplainPhrase(
                 body = ExplainPhraseFollowUpRequest(
@@ -688,10 +699,7 @@ class TestAIExplainerController @Autowired constructor(
         @Test
         fun `should store new follow-up actions side by side under their own keys`() {
             val id = UUID.randomUUID()
-            val explanation = aiExplainerAPIClient.explainPhrase(
-                body = ExplainPhraseRequest(phrase = "hund", language = LanguageName.NORWEGIAN, explanationId = id),
-                user = authenticatedUser
-            ).explanation
+            val explanation = explainAndAwaitSaved(id)
 
             listOf(ExplainPhraseFollowUpAction.COMMON_MISTAKES, ExplainPhraseFollowUpAction.USED_WITH).forEach {
                 aiExplainerAPIClient.followUpExplainPhrase(
@@ -717,10 +725,7 @@ class TestAIExplainerController @Autowired constructor(
         @Test
         fun `200 - suggest-actions should return ranked actions and save the kind`() {
             val id = UUID.randomUUID()
-            val explanation = aiExplainerAPIClient.explainPhrase(
-                body = ExplainPhraseRequest(phrase = "hund", language = LanguageName.NORWEGIAN, explanationId = id),
-                user = authenticatedUser
-            ).explanation
+            val explanation = explainAndAwaitSaved(id)
 
             val response = aiExplainerAPIClient.suggestActions(
                 body = ExplainPhraseSuggestActionsRequest(
@@ -767,12 +772,8 @@ class TestAIExplainerController @Autowired constructor(
         fun `200 - should list the user's saved explanations newest first and only theirs`() {
             val first = UUID.randomUUID()
             val second = UUID.randomUUID()
-            listOf(first, second).forEach {
-                aiExplainerAPIClient.explainPhrase(
-                    body = ExplainPhraseRequest(phrase = "hund", language = LanguageName.NORWEGIAN, explanationId = it),
-                    user = authenticatedUser
-                )
-            }
+            // One after another, each saved before the next, so "newest first" does not depend on async write order.
+            listOf(first, second).forEach { explainAndAwaitSaved(it) }
 
             val listed = aiExplainerAPIClient.getExplanations(authenticatedUser)
 
