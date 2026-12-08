@@ -37,22 +37,24 @@ class TestClassTimingListener : TestExecutionListener {
     private data class OpenAICall(val className: String?, val testName: String?, val timing: OpenAICallTiming)
 
     companion object {
-        /** The test running right now; tests run sequentially (`-Dsurefire.parallel=none`). */
-        @Volatile
-        private var currentTest: RunningTest? = null
+        /** Tests running right now, by unique id. Test classes may run in parallel (junit-platform.properties). */
+        private val runningTests = ConcurrentHashMap<String, RunningTest>()
 
         private val openAICalls = ConcurrentLinkedQueue<OpenAICall>()
 
-        /** Attributes an OpenAI call to the running test; calls outside a test (class setup) have no test. */
+        /**
+         * Attributes an OpenAI call to the running test. The call arrives on a reactor thread, so it can only be
+         * matched when exactly one test is running; with parallel test classes it is usually left unattributed
+         * rather than guessed. Calls outside a test (class setup) have no test either.
+         */
         fun recordOpenAICall(timing: OpenAICallTiming) {
-            val test = currentTest
+            val test = runningTests.values.singleOrNull()
             openAICalls += OpenAICall(test?.className, test?.name, timing)
         }
     }
 
     private var testPlan: TestPlan? = null
     private val classTimings = ConcurrentHashMap<String, ClassTiming>()
-    private val runningTests = ConcurrentHashMap<String, RunningTest>()
     private val testCaseTimings = ConcurrentLinkedQueue<TestCaseTiming>()
 
     override fun testPlanExecutionStarted(testPlan: TestPlan) {
@@ -63,7 +65,6 @@ class TestClassTimingListener : TestExecutionListener {
         if (testIdentifier.isTest) {
             val runningTest = describeTest(testIdentifier) ?: return
             runningTests[testIdentifier.uniqueId] = runningTest
-            currentTest = runningTest
             return
         }
         val className = topLevelTestClassName(testIdentifier) ?: return
@@ -74,7 +75,6 @@ class TestClassTimingListener : TestExecutionListener {
         val now = System.nanoTime()
         if (testIdentifier.isTest) {
             val runningTest = runningTests.remove(testIdentifier.uniqueId) ?: return
-            if (currentTest == runningTest) currentTest = null
             classTimings[runningTest.className]?.let { it.tests++ }
             testCaseTimings += TestCaseTiming(
                 className = runningTest.className,
