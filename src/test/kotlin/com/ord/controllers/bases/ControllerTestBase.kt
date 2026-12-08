@@ -18,19 +18,30 @@ import com.ord.core.security.UserRepository
 import com.ord.core.user.model.UserDTO
 import com.ord.core.user.model.UserEntity
 import com.ord.shared.utils.EnumUtils.getRandomValue
+import com.ord.testconfig.PendingAiProviderUsageSaves
 import com.ord.testing_utils.dto.MockedAuthenticatedUser
 import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import java.math.BigDecimal
+import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseCookie
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.web.reactive.server.WebTestClient
 import java.time.Instant
 import java.util.*
+import java.util.concurrent.ConcurrentLinkedQueue
 
+/**
+ * Base for controller integration tests. Every user created through [mockAuthenticatedUser],
+ * [mockAuthenticatedUserWithUninitializedAccount] or [seedOtherUser] is deleted by
+ * [DeleteCreatedUsersExtension] when the test (or the `PER_CLASS` class) that created it ends,
+ * which removes the user's data via `ON DELETE CASCADE`. Never `deleteAll()` a table: test classes
+ * share one database and may run in parallel.
+ */
+@ExtendWith(DeleteCreatedUsersExtension::class)
 abstract class ControllerTestBase(
     val webClient: WebTestClient,
     val sessionProperties: SessionProperties,
@@ -42,6 +53,30 @@ abstract class ControllerTestBase(
 ) : TestcontainersConfig() {
     val faker = Faker()
 
+    private val createdUserIds = ConcurrentLinkedQueue<UUID>()
+
+    /** Deletes the users created by this instance; their data goes with them through `ON DELETE CASCADE`. */
+    fun deleteCreatedUsers() {
+        val ids = generateSequence { createdUserIds.poll() }.toList()
+        if (ids.isNotEmpty()) {
+            userRepository.deleteAllById(ids).block()
+        }
+    }
+
+    /** Persists a user that is not logged in (e.g. the owner of data the tested user must not see). */
+    fun seedOtherUser(): UserEntity {
+        val user = userRepository.save(
+            UserEntity(
+                name = faker.name().fullName(),
+                email = "other-${UUID.randomUUID()}@example.com",
+                nativeLanguage = LanguageName::class.getRandomValue(),
+                selectedLearningLanguage = LanguageName::class.getRandomValue(),
+            )
+        ).block()!!
+        createdUserIds.add(user.id!!)
+        return user
+    }
+
     fun mockAuthenticatedUser(
         email: String = "test-${UUID.randomUUID()}@example.com",
         nativeLanguage: LanguageName = LanguageName.ENGLISH,
@@ -50,7 +85,7 @@ abstract class ControllerTestBase(
         )
     ): MockedAuthenticatedUser {
         // Step 1: Create user in database
-        userRepository.save(
+        val savedUser = userRepository.save(
             UserEntity(
                 name = "Test User",
                 email = email,
@@ -59,6 +94,7 @@ abstract class ControllerTestBase(
                 isAccountInitialized = true
             )
         ).block()!!
+        createdUserIds.add(savedUser.id!!)
 
         // Step 2: Mock OTP code directly in database (faster than requesting)
         otpCodeRepository.save(
@@ -118,7 +154,7 @@ abstract class ControllerTestBase(
         email: String = "test-${UUID.randomUUID()}@example.com"
     ): MockedAuthenticatedUser {
         // Step 1: Create user in database with uninitialized account
-        userRepository.save(
+        val savedUser = userRepository.save(
             UserEntity(
                 name = "",
                 email = email,
@@ -127,6 +163,7 @@ abstract class ControllerTestBase(
                 isAccountInitialized = false
             )
         ).block()!!
+        createdUserIds.add(savedUser.id!!)
 
         // Step 2: Mock OTP code directly in database (faster than requesting)
         otpCodeRepository.save(
@@ -203,9 +240,9 @@ abstract class ControllerTestBase(
         }
     }
 
-    /** Asserts that an intentionally untracked AI operation left no usage row (waits briefly for async saves). */
+    /** Asserts that an intentionally untracked AI operation left no usage row (waits for in-flight async saves). */
     fun assertAiProviderUsageLogNotCreated(userId: UUID, operationType: String) {
-        Thread.sleep(500)
+        PendingAiProviderUsageSaves.awaitNoneInFlight(userId)
 
         val usage = aiProviderUsageRepository
             .findAllByUserId(userId)

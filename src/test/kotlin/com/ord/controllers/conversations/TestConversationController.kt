@@ -25,7 +25,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotBeBlank
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -68,11 +67,6 @@ class TestConversationController @Autowired constructor(
         val TONE = ConversationTone.FRIENDLY
         const val AI_INTERLOCUTOR_NAME = "Dr. Smith"
         const val AI_INTERLOCUTOR_AVATAR_ID = "AVATAR_ALPHA"
-    }
-
-    @AfterEach
-    fun cleanup() {
-        conversationRepository.deleteAll().block()
     }
 
     private fun createConversationEntity(

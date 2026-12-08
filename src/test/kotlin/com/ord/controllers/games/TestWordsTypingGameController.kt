@@ -29,7 +29,6 @@ import com.ord.features.game.variants.words_typing.dto.api_responses.FinishedWor
 import com.ord.features.game.variants.words_typing.dto.api_responses.StartedWordsTypingGameResponse
 import com.ord.features.user_activity_log.model.enums.UserActivityType
 import com.ord.features.user_activity_log.repository.UserActivityLogRepository
-import com.ord.seeders.entities.UserSeeder
 import com.ord.seeders.factories.WordFactory
 import com.ord.testing_utils.api.clients.games.WordsTypingGameAPIClient
 import com.ord.testing_utils.dto.AlteredWordProperAnswer
@@ -48,7 +47,6 @@ import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTest
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.core.ParameterizedTypeReference
 import org.springframework.http.HttpStatus
-import org.springframework.test.annotation.DirtiesContext
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.web.reactive.server.WebTestClient
 import java.util.*
@@ -58,7 +56,6 @@ import java.util.*
 @AutoConfigureWebTestClient(timeout = "180000") // 3 minutes
 class TestWordsTypingGameController @Autowired constructor(
     private val userActivityLogRepository: UserActivityLogRepository,
-    private val userSeeder: UserSeeder,
     private val wordMockFactory: WordFactory,
     private val userMapper: UserMapper,
     private val wordRepository: WordRepository,
@@ -155,7 +152,6 @@ class TestWordsTypingGameController @Autowired constructor(
         @Nested
         @DisplayName("Positive")
         @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-        @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
         inner class Positive {
             val authenticatedUser = mockAuthenticatedUser()
 
@@ -376,7 +372,6 @@ class TestWordsTypingGameController @Autowired constructor(
         @Nested
         @DisplayName("Positive")
         @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-        @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
         inner class Positive {
             lateinit var authenticatedUser: MockedAuthenticatedUser
             lateinit var gameSavedInDb: OngoingWordsTypingGameDTO
@@ -711,7 +706,7 @@ class TestWordsTypingGameController @Autowired constructor(
             @Test
             fun `404 - User cannot finish a game that does not belong to them`() {
                 val authenticatedUser: MockedAuthenticatedUser = mockAuthenticatedUser()
-                val otherUser = userSeeder.seedOneEntity()
+                val otherUser = seedOtherUser()
 
                 val otherUserDTO = userMapper.toDTO(otherUser)
 
