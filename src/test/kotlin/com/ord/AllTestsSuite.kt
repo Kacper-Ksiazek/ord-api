@@ -1,5 +1,6 @@
 package com.ord
 
+import com.ord.core.ai_provider.OpenAIRetryPolicyTest
 import com.ord.core.auth.email.OtpEmailCopyCatalogTest
 import com.ord.openapi.TestOpenApiSpec
 import com.ord.features.conversation.models.conversation.RecencyBucketCalculatorTest
@@ -29,6 +30,7 @@ import org.junit.platform.suite.api.SuiteDisplayName
         RecencyBucketCalculatorTest::class,
         ConversationActivityCalculatorTest::class,
         HomeMapperTest::class,
+        OpenAIRetryPolicyTest::class,
     ]
 )
 class AllTestsSuite
