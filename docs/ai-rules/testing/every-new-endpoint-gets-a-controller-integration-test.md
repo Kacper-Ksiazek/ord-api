@@ -8,7 +8,7 @@ Every new HTTP endpoint must come with a controller integration test annotated w
 @DisplayName("- ConversationController")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient(timeout = "180000")
-class TestConversationController @Autowired constructor(
+class TestConversationCRUDFacade @Autowired constructor(
     private val conversationRepository: ConversationRepository,
     webClient: WebTestClient,
     sessionProperties: SessionProperties,
