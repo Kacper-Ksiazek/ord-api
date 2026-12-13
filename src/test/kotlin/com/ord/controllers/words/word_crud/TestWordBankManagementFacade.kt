@@ -237,7 +237,7 @@ class TestWordBankManagementFacade @Autowired constructor(
         inner class Negative {
             @Test
             fun `401 - Anonymous user cannot change word's bank`() {
-                val wordEntity = wordSeeder.seedOneEntity()
+                val wordEntity = seedWordOfOtherUser()
 
                 val response = wordsAPIClient.changeWordBank(
                     id = wordEntity.id!!,

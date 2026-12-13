@@ -69,6 +69,20 @@ abstract class WordCRUDTestBase(
         userRepository.deleteById(authenticatedUser.userInfo.id).block()
     }
 
+    /**
+     * Seeds a word (with progress) owned by a throwaway user that is not the authenticated one, for tests where
+     * only "the word exists and is not mine" matters (401 for anonymous callers, non-existent ids in bulk calls).
+     *
+     * Trade-off: every call inserts one extra user row, and the word and its progress go away only when that
+     * user is deleted. The owner is registered through [seedOtherUser], so `DeleteCreatedUsersExtension` removes it
+     * (and, via `ON DELETE CASCADE`, the word) after the test. The previous `wordSeeder.seedOneEntity()` created
+     * the same kind of owner but never cleaned it up, so rows leaked into the DB shared by parallel classes.
+     * Side effect to keep in mind: do not call this in a loop or for large data sets, and do not use it for words
+     * that must belong to [authenticatedUser]; use `wordSeeder.seedOneEntityForUser(authenticatedUser.userInfo.id)`.
+     */
+    protected fun seedWordOfOtherUser(withProgress: Boolean = true): WordEntity =
+        wordSeeder.seedOneEntityForUser(userId = seedOtherUser().id!!, withProgress = withProgress)
+
     // Register a utility function to assert the boolean property of a word
     protected fun WordEntity.assertBooleanProperty(property: WordToggleableProperty, expectedValue: Boolean) {
         when (property) {

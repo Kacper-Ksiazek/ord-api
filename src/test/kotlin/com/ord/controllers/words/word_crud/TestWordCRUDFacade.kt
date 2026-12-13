@@ -785,7 +785,7 @@ class TestWordCRUDFacade @Autowired constructor(
         inner class Negative {
             @Test
             fun `401 - Anonymous user cannot fetch a word`() {
-                val word = wordSeeder.seedOneEntity()
+                val word = seedWordOfOtherUser()
 
                 val response = wordsAPIClient.getWord(
                     id = word.id!!,
@@ -1182,7 +1182,7 @@ class TestWordCRUDFacade @Autowired constructor(
         inner class Negative {
             @Test
             fun `401 - Anonymous user cannot update a word`() {
-                val word = wordSeeder.seedOneEntity()
+                val word = seedWordOfOtherUser()
                 val updateRequest = createDefaultUpdateWordRequest()
 
                 val response = wordsAPIClient.updateWord(

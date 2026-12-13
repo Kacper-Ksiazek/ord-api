@@ -128,7 +128,7 @@ class TestWordPropertyToggleFacade @Autowired constructor(
         inner class Negative {
             @Test
             fun `401 - Anonymous user cannot toggle word's property`() {
-                val wordEntity: WordEntity = wordSeeder.seedOneEntity()
+                val wordEntity: WordEntity = seedWordOfOtherUser()
 
                 val response = wordsAPIClient.togglePropertyForOneWord(
                     id = wordEntity.id!!,
@@ -256,7 +256,7 @@ class TestWordPropertyToggleFacade @Autowired constructor(
                     it.updateBooleanProperty(property, false)
                 }
 
-                val nonExistentWordEntity = wordSeeder.seedOneEntity()
+                val nonExistentWordEntity = seedWordOfOtherUser()
 
                 val response = wordsAPIClient.togglePropertyForManyWords(
                     property = property,
