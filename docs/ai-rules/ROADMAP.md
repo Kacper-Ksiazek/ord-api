@@ -32,13 +32,13 @@ Strict vertical slicing under `com.ord`: `config/`, `core/`, `features/`, `excep
 | `architecture` | The Controller→Facade→Service→Repository→Entity/Mapper/DTO layering; feature directory layout; base abstractions (`UserResourceService`, `UserResourceRepository`, `IdentifiableUserResource`, mappers) | [x] (9) |
 | `kotlin` | Data classes, null handling (`?:`, `error(...)`), default args, `companion object` constants, extension functions, enums | [x] (8) |
 | `reactive` | WebFlux + Reactor `Mono`/`Flux` usage, composition (`flatMap`/`map`/`zip`/`collectList`), no blocking, SSE streaming | [x] (9) |
-| `persistence` | R2DBC repositories, `*CustomMethods` + `R2dbcEntityTemplate` raw SQL, enum/`Json` binding, `OffsetDateTime`→`Instant`, `@Table` entities, Flyway migration naming/conventions | [x] (12) |
+| `persistence` | R2DBC repositories, `*CustomMethods` + `R2dbcEntityTemplate` raw SQL, enum/`Json` binding, `OffsetDateTime`→`Instant`, `@Table` entities, Flyway migration naming/conventions | [x] (13) |
 | `api-design` | Controllers, REST path/verb/status conventions, request/response DTOs, Jakarta validation + custom validators, OpenAPI/Swagger annotations, OpenAPI contract & TS types-package | [x] (10) |
 | `security-auth` | OTP→opaque session-cookie flow, `@AuthenticatedUser` resolver, reactive Spring Security config, user-scoping of all data, anonymous vs authorized paths, CSRF Origin allowlist | [x] (10) |
 | `ai-integration` | `OpenAIAPIClientService` request/streaming APIs, GPT token-usage logging per operation key, response parsing/validation callbacks, `BadGatewayException` handling for AI failures | [x] (8) |
 | `prompts` | Prompt management: file-based `.md` templates under `resources/prompts/` (+ `guidelines.md`), `AvailablePrompts` enum registry, `Prompt`/`PromptCache` loading & `{{param}}` substitution, structured-output schemas (`StructuredOutputTemplate` + `structured_outputs/features/**`), wiring a prompt to its schema and operation key, streamed example lines (`» ` after a blank line) | [x] (10) |
 | `error-handling` | `exceptions/REST/*` hierarchy, `RESTExceptionHandler` `@ControllerAdvice`, error response DTO, switchIfEmpty→NotFound pattern | [x] (7) |
-| `testing` | Controller integration tests, `ControllerTestBase`, `*APIClient` wrappers, seeders/factories, Kotest matchers, Testcontainers, `AllTestsSuite` registration, AI smoke stubs | [x] (12) |
+| `testing` | Controller integration tests, `ControllerTestBase`, `*APIClient` wrappers, seeders/factories, Kotest matchers, Testcontainers, `AllTestsSuite` registration, AI smoke stubs | [x] (13) |
 | `git-workflow` | Commit policy (never self-commit; ask + push), migration immutability, OpenAPI re-export discipline | [x] (7) |
 
 ## Concept docs (`docs/ai-rules/concept/`)

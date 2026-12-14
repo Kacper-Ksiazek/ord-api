@@ -21,10 +21,6 @@ class LanguageProficiencySeeder(
         ).block()!!
     }
 
-    override fun deleteAll() {
-        languageProficiencyRepository.deleteAll().block()
-    }
-
     fun seedOneEntity(
         user: UserEntity,
         languageName: LanguageName? = null,

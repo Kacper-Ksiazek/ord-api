@@ -28,8 +28,4 @@ class BankGroupSeeder(
             user = userMapper.toEntity(user)
         )
     }
-
-    override fun deleteAll() {
-        bankGroupRepository.deleteAll().block()
-    }
 }

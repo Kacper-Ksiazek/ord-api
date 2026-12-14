@@ -11,6 +11,7 @@ import com.ord.testing_utils.api.APITestClient
 import com.ord.testing_utils.api.dto.APIClientResponse
 import com.ord.testing_utils.dto.MockedAuthenticatedUser
 import org.springframework.core.ParameterizedTypeReference
+import org.springframework.http.HttpStatus
 import org.springframework.test.web.reactive.server.WebTestClient
 import java.util.*
 
@@ -18,6 +19,20 @@ class OngoingConversationAPIClient(
     webClient: WebTestClient
 ) : APITestClient(webClient) {
     val baseUrl = "/api/v1/conversations/ongoing"
+    private val conversationAPIClient = ConversationAPIClient(webClient)
+
+    /**
+     * The app saves a streamed AI message fire-and-forget after the stream completes, so a request sent right
+     * after the response can still miss it (more likely under parallel test load). Polls until the message with
+     * [messageOrder] is visible, for up to ~10 s; it never fails itself — the test's own assertions decide.
+     */
+    private fun awaitAIMessagePersisted(conversationId: UUID, messageOrder: Int, user: MockedAuthenticatedUser) {
+        repeat(100) {
+            val messages = conversationAPIClient.getConversationById(conversationId, user).body?.messages.orEmpty()
+            if (messages.any { it.messageOrder == messageOrder }) return
+            Thread.sleep(100)
+        }
+    }
 
     fun initializeConversationByAI(
         conversationId: UUID,
@@ -28,7 +43,11 @@ class OngoingConversationAPIClient(
             body = null,
             user = user,
             responseBodyType = object : ParameterizedTypeReference<String>() {}
-        )
+        ).also { response ->
+            if (user != null && response.status == HttpStatus.OK) {
+                awaitAIMessagePersisted(conversationId, messageOrder = 0, user = user)
+            }
+        }
     }
 
     fun requestAIMessage(
@@ -40,7 +59,11 @@ class OngoingConversationAPIClient(
             body = body,
             user = user,
             responseBodyType = object : ParameterizedTypeReference<String>() {}
-        )
+        ).also { response ->
+            if (user != null && response.status == HttpStatus.OK) {
+                awaitAIMessagePersisted(body.conversationId, messageOrder = body.messageOrder, user = user)
+            }
+        }
     }
 
     fun saveUserMessage(

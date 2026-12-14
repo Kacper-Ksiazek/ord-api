@@ -5,7 +5,7 @@ Controller tests must extend `ControllerTestBase` and forward the shared depende
 ## Good
 
 ```kotlin
-class TestConversationController @Autowired constructor(
+class TestConversationCRUDFacade @Autowired constructor(
     private val conversationRepository: ConversationRepository,
     webClient: WebTestClient,
     sessionProperties: SessionProperties,
@@ -30,7 +30,7 @@ class TestConversationController @Autowired constructor(
 ```kotlin
 // Re-implements auth, faker, and container setup instead of reusing the base.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class TestConversationController {
+class TestConversationCRUDFacade {
     @Autowired lateinit var webClient: WebTestClient
     // no Testcontainers/Flyway wiring, no mockAuthenticatedUser,
     // no assertGptTokensLogCreated -> auth and DB plumbing copy-pasted everywhere

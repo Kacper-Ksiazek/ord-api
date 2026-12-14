@@ -8,6 +8,11 @@ on:
         required: false
         type: string
         default: main
+      parallel_tests:
+        description: Run test classes in parallel
+        required: false
+        type: boolean
+        default: true
 
 permissions: {}
 
@@ -45,6 +50,7 @@ jobs:
           SPRING_PROFILES_ACTIVE: test
           NO_COLOR: '1'
           INTEGRATION_TESTS: 'true'
+          PARALLEL_TESTS: ${{ inputs.parallel_tests }}
           OPEN_AI_KEY: ${{ secrets.OPEN_AI_KEY }}
 
       # Timings land in the job summary so slow test classes and OpenAI latency are visible without

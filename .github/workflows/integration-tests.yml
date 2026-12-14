@@ -11,6 +11,11 @@ on:
         required: true
         default: main
         type: string
+      parallel_tests:
+        description: Run test classes in parallel (false = one at a time, for comparison)
+        required: false
+        default: true
+        type: boolean
 
 permissions: {}
 
@@ -51,3 +56,4 @@ jobs:
     secrets: inherit
     with:
       ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref_name }}
+      parallel_tests: ${{ github.event_name != 'workflow_dispatch' || inputs.parallel_tests }}

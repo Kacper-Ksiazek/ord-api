@@ -9,8 +9,10 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.ResourceLock
 import org.springframework.beans.factory.annotation.Autowired
 
+@ResourceLock(E2eTestResourceLocks.WORKER_USERS)
 @DisplayName("- E2E user provisioner")
 class TestE2eUserProvisioner @Autowired constructor(
     private val e2eUserProvisioner: E2eUserProvisioner,

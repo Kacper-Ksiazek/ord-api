@@ -202,7 +202,7 @@ conversation_ai_message_learning_tips
 
 ### Structure
 
-- Controller integration tests in `src/test/kotlin/com/ord/controllers/`
+- Controller integration tests (HTTP e2e, one test file per facade) in `src/test/kotlin/com/ord/controllers/<feature>/<controller>/`
 - Unit tests alongside source in `src/test/kotlin/com/ord/features/`
 - Test utilities in `src/test/kotlin/com/ord/testing_utils/`
 

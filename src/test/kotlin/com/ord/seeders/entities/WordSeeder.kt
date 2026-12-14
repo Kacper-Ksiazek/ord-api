@@ -19,20 +19,19 @@ class WordSeeder(
     private val wordProgressRepository: WordProgressRepository,
 ) : SeederInterface<WordEntity> {
     override fun seedOneEntity(data: WordEntity?): WordEntity {
+        requireNotNull(data) {
+            "A word needs an owner: use seedOneEntityForUser(...) (or seedWordOfOtherUser() in controller tests) " +
+                "so the owner is known and cleaned up"
+        }
         return seedOneEntity(data, withProgress = true)
     }
 
-    fun seedOneEntity(data: WordEntity?, withProgress: Boolean): WordEntity {
-        val saved = wordRepository.save(data ?: wordMockFactory.mockEntity()).block()!!
+    fun seedOneEntity(data: WordEntity, withProgress: Boolean): WordEntity {
+        val saved = wordRepository.save(data).block()!!
         if (withProgress) {
             seedProgressForWords(listOf(saved))
         }
         return saved
-    }
-
-    override fun deleteAll() {
-        wordProgressRepository.deleteAll().block()
-        wordRepository.deleteAll().block()
     }
 
     fun saveMany(entities: List<WordEntity>, withProgress: Boolean = true): List<WordEntity> {

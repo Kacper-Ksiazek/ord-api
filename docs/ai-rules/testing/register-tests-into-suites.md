@@ -1,21 +1,20 @@
 # Register new test classes into the suite chain
 
-CI runs `make test` on every pull request to `main` (`.github/workflows/smoke-tests.yml`) and before deploy on `main` (`.github/workflows/deploy.yml`). The suite entry point is still `com.ord.AllTestsSuite` via `scripts/run-tests.sh`. Wire new tests up the chain: a feature suite uses `@SelectPackages` to pick up everything in its package, and aggregate suites use `@SelectClasses`. A new controller test placed in `com.ord.controllers.conversations` is picked up by `AllConversationControllersTestsSuite` automatically; a test in a brand-new package must be added to the relevant `@SelectClasses` (and ultimately `AllControllersTestsSuite` / `AllTestsSuite`). A test that is not in the chain silently never runs in CI.
+CI runs `make test` on every pull request to `main` (`.github/workflows/smoke-tests.yml`) and before deploy on `main` (`.github/workflows/deploy.yml`). The suite entry point is `com.ord.AllTestsSuite` via `scripts/run-tests.sh`. `AllTestsSuite` selects test classes directly, so they all run in one launch and can run in parallel: it uses `@SelectPackages` for `com.ord.controllers` and `com.ord.e2e` (any test class in those packages or their subpackages is picked up automatically), and `@SelectClasses` for single tests elsewhere. A test outside those packages must be added to `AllTestsSuite`'s `@SelectClasses`. A test that is not selected silently never runs in CI.
+
+Do not select another `@Suite` class from `AllTestsSuite`: each nested suite runs as its own launch, one after another, so its classes cannot run in parallel with the rest. Feature suites such as `AllConversationControllersTestsSuite` are only for running one area locally.
 
 ## Good
 
 ```kotlin
-// Package-scoped suite: any test class added to this package is auto-included.
+// Packages are scanned; new controller and e2e tests need no registration.
 @Suite
-@SuiteDisplayName("  - ( Conversations ): ")
-@SelectPackages("com.ord.controllers.conversations")
-class AllConversationControllersTestsSuite
-
-// New top-level/standalone classes get added explicitly to the aggregate suite.
-@Suite
+@SelectPackages(
+    "com.ord.controllers",
+    "com.ord.e2e",
+)
 @SelectClasses(
     value = [
-        AllControllersTestsSuite::class,
         RecencyBucketCalculatorTest::class,
         ConversationActivityCalculatorTest::class,
     ]
@@ -26,9 +25,12 @@ class AllTestsSuite
 ## Bad
 
 ```kotlin
-// New test class in a fresh package that no suite selects.
-package com.ord.controllers.billing
-class TestBillingController : ControllerTestBase(/* ... */) { /* green locally */ }
-// AllControllersTestsSuite / AllTestsSuite were never updated,
-// so this never executes under `mvn -Dtest=com.ord.AllTestsSuite` in CI.
+// New unit test outside the scanned packages that AllTestsSuite never selects.
+package com.ord.features.billing
+class BillingCalculatorTest { /* green locally */ }
+// It never executes under `mvn -Dtest=com.ord.AllTestsSuite` in CI.
+
+// Nesting a suite: its classes run in a separate, later launch instead of in parallel.
+@SelectClasses(value = [AllControllersTestsSuite::class])
+class AllTestsSuite
 ```

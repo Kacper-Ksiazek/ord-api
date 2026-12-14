@@ -41,8 +41,4 @@ class BankSeeder(
             bankGroup = bankGroup
         )
     }
-
-    override fun deleteAll() {
-        bankRepository.deleteAll().block()
-    }
 }
