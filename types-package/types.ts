@@ -1077,6 +1077,7 @@ export interface components {
         MeResponse: {
             name?: string;
             email?: string;
+            timezone?: string;
             /**
              * @description Supported languages in the platform
              * @enum {string|null}
@@ -1957,12 +1958,12 @@ export interface components {
             updatedAt?: string;
         };
         ConversationMessageDTO: {
-            /** Format: int32 */
-            messageOrder?: number;
-            /** @enum {string} */
-            sender?: "USER" | "AI";
             /** Format: date-time */
             createdAt?: string;
+            /** @enum {string} */
+            sender?: "USER" | "AI";
+            /** Format: int32 */
+            messageOrder?: number;
             /** Format: uuid */
             id?: string;
             content?: string;

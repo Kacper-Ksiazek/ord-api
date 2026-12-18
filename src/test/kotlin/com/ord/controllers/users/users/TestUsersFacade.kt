@@ -172,6 +172,7 @@ class TestUsersFacade @Autowired constructor(
 
                 response.status shouldBe HttpStatus.OK
                 userRepository.findById(authenticatedUser.userInfo.id).block()!!.timezone shouldBe "Europe/Warsaw"
+                response.body!!.timezone shouldBe "Europe/Warsaw"
             }
         }
 

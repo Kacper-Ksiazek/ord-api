@@ -3,16 +3,15 @@ package com.ord.controllers.games.words_typing_game
 import com.ord.config.GamesConfig
 import com.ord.config.properties.SessionProperties
 import com.ord.controllers.bases.ControllerTestBase
-import com.ord.core.langugae_proficiency.LanguageProficiencyRepository
-import com.ord.core.auth.repositories.OtpCodeRepository
 import com.ord.core.ai_provider_usage.repositories.AiProviderUsageRepository
+import com.ord.core.auth.repositories.OtpCodeRepository
+import com.ord.core.langugae_proficiency.LanguageProficiencyRepository
 import com.ord.core.langugae_proficiency.model.enums.LanguageName
 import com.ord.core.langugae_proficiency.model.enums.LanguageProficiencyLevel
 import com.ord.core.security.UserRepository
 import com.ord.core.user.model.UserMapper
 import com.ord.core.word.repositories.WordProgressRepository
 import com.ord.core.word.repositories.WordRepository
-import com.ord.seeders.factories.WordProgressFactory
 import com.ord.features.game.model.ongoing_game.OngoingGameMapper
 import com.ord.features.game.model.ongoing_game.OngoingWordsTypingGameDTO
 import com.ord.features.game.model.ongoing_game.enums.GameDifficulty
@@ -20,6 +19,7 @@ import com.ord.features.game.model.ongoing_game.enums.GameGrade
 import com.ord.features.game.model.ongoing_game.enums.GameType
 import com.ord.features.game.repositories.FinishedGameRepository
 import com.ord.features.game.repositories.OngoingGameRepository
+import com.ord.features.game.services.OngoingGameService
 import com.ord.features.game.variants.shared.dto.api_requests.StartGameRequest
 import com.ord.features.game.variants.shared.dto.api_requests.UnsafeStartGameRequestData
 import com.ord.features.game.variants.shared.dto.api_requests.helpers.WordUserAnswer
@@ -30,6 +30,7 @@ import com.ord.features.game.variants.words_typing.dto.api_responses.StartedWord
 import com.ord.features.progress.model.enums.ActivityEventKind
 import com.ord.features.progress.repository.ProgressRepository
 import com.ord.seeders.factories.WordFactory
+import com.ord.seeders.factories.WordProgressFactory
 import com.ord.testing_utils.api.clients.games.WordsTypingGameAPIClient
 import com.ord.testing_utils.dto.AlteredWordProperAnswer
 import com.ord.testing_utils.dto.MockedAuthenticatedUser
@@ -37,17 +38,19 @@ import com.ord.testing_utils.dto.toRequestBody
 import com.ord.testing_utils.extensions.*
 import com.ord.testing_utils.mocks.games.WordsTypingGameMocker
 import com.ord.utils.resource_readers.loadWordsFromResourceFile
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.*
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.core.ParameterizedTypeReference
 import org.springframework.http.HttpStatus
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.web.reactive.server.WebTestClient
+import reactor.core.publisher.Mono
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.*
@@ -67,6 +70,7 @@ class TestWordsTypingGameFacade @Autowired constructor(
     private val ongoingGameMapper: OngoingGameMapper,
     private val ongoingGameRepository: OngoingGameRepository,
     private val finishedGameRepository: FinishedGameRepository,
+    private val ongoingGameService: OngoingGameService,
     userRepository: UserRepository,
     webClient: WebTestClient,
     sessionProperties: SessionProperties,
@@ -469,6 +473,28 @@ class TestWordsTypingGameFacade @Autowired constructor(
                     .collectList()
                     .block()!!
                     .shouldHaveSize(1)
+            }
+
+            @Test
+            fun `Failure inside the claimed game rolls everything back - the game stays and progress is untouched`() {
+                val userId = authenticatedUser.userInfo.id
+                val progressBefore = wordProgressRepository.findAllByUserId(userId).collectList().block()!!
+                progressBefore.isNotEmpty() shouldBe true
+
+                shouldThrow<IllegalStateException> {
+                    ongoingGameService.claimAndRun(gameSavedInDb) {
+                        wordProgressRepository
+                            .saveAll(progressBefore.map { it.copy(masteryLevel = 5, correctCount = 99) })
+                            .then(Mono.error<Unit>(IllegalStateException("boom")))
+                    }.block()
+                }
+
+                ongoingGameRepository.findById(gameSavedInDb.id).block() shouldNotBe null
+                finishedGameRepository.findAllByUserId(userId).collectList().block()!!.shouldHaveSize(0)
+                wordProgressRepository.findAllByUserId(userId).collectList().block()!!
+                    .associate { it.id to (it.masteryLevel to it.correctCount) } shouldBe
+                    progressBefore.associate { it.id to (it.masteryLevel to it.correctCount) }
+                progressRepository.feedOf(userId, gameSavedInDb.language).shouldHaveSize(0)
             }
 
             @Test

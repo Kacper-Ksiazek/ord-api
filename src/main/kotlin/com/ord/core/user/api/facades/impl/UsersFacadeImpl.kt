@@ -34,6 +34,7 @@ class UsersFacadeImpl(
                     email = user.email,
                     nativeLanguage = user.nativeLanguage,
                     isAccountInitialized = user.isAccountInitialized,
+                    timezone = user.timezone,
                     selectedLearningLanguage = user.selectedLearningLanguage
                 )
             }
@@ -63,6 +64,7 @@ class UsersFacadeImpl(
                     email = user.email,
                     nativeLanguage = user.nativeLanguage,
                     isAccountInitialized = user.isAccountInitialized,
+                    timezone = user.timezone,
                     selectedLearningLanguage = user.selectedLearningLanguage
                 )
             }
@@ -105,6 +107,7 @@ class UsersFacadeImpl(
                     email = user.email,
                     nativeLanguage = user.nativeLanguage,
                     isAccountInitialized = user.isAccountInitialized,
+                    timezone = user.timezone,
                     selectedLearningLanguage = user.selectedLearningLanguage
                 )
             }

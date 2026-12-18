@@ -77,7 +77,7 @@ class ProgressServiceImpl(
             language = game.language,
             kind = ActivityEventKind.GAME_COMPLETED,
             sourceId = game.id ?: error("Finished game must be saved before it is rewarded"),
-            xp = gameXp(grade = game.grade, difficulty = game.difficulty),
+            xp = gameXp(grade = game.grade, difficulty = game.difficulty, score = game.score),
             metadata = mapOf(
                 "gameType" to game.type,
                 "grade" to game.grade,

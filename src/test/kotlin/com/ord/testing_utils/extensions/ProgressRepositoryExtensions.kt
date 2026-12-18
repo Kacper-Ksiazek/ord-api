@@ -38,7 +38,7 @@ fun ProgressRepository.assertGameCompletedEvent(
         val grade = GameGrade.valueOf(it.metadata["grade"] as String)
 
         it.metadata["difficulty"] shouldBe difficulty.name
-        it.xp shouldBe gameXp(grade = grade, difficulty = difficulty)
+        it.xp shouldBe gameXp(grade = grade, difficulty = difficulty, score = (it.metadata["score"] as Number).toInt())
         it.xp shouldNotBe 0
         flawless?.let { expected -> (grade == GameGrade.S) shouldBe expected }
     }

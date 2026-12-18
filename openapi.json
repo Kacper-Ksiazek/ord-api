@@ -3127,6 +3127,9 @@
                     "email": {
                         "type": "string"
                     },
+                    "timezone": {
+                        "type": "string"
+                    },
                     "nativeLanguage": {
                         "type": [
                             "string",
@@ -6011,9 +6014,9 @@
                     "propertyName": "sender"
                 },
                 "properties": {
-                    "messageOrder": {
-                        "type": "integer",
-                        "format": "int32"
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
                     },
                     "sender": {
                         "type": "string",
@@ -6022,9 +6025,9 @@
                             "AI"
                         ]
                     },
-                    "createdAt": {
-                        "type": "string",
-                        "format": "date-time"
+                    "messageOrder": {
+                        "type": "integer",
+                        "format": "int32"
                     },
                     "id": {
                         "type": "string",
