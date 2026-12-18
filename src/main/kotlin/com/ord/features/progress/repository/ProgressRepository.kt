@@ -1,5 +1,6 @@
 package com.ord.features.progress.repository
 
+import com.ord.config.GamesConfig
 import com.ord.core.langugae_proficiency.model.enums.LanguageName
 import com.ord.features.progress.model.dto.ActivityEventResponse
 import com.ord.features.progress.model.enums.ActivityEventKind
@@ -13,7 +14,6 @@ import reactor.core.publisher.Mono
 import tools.jackson.core.type.TypeReference
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.util.*
 
 @Repository
@@ -124,27 +124,25 @@ class ProgressRepository(
             .one()
     }
 
-    /** Words that still exist and were created on a local day inside the range. Deleted words do not count. */
+    /** Words that still exist and were created in `[from, toExclusive)`. Deleted words do not count. */
     fun countWords(
         userId: UUID,
         language: LanguageName,
-        from: LocalDate,
-        to: LocalDate,
-        zone: ZoneId,
+        from: Instant,
+        toExclusive: Instant,
     ): Mono<Int> {
         val query = """
             SELECT COUNT(*) AS cnt
             FROM words
             WHERE user_id = :userId AND language = :language
-              AND (created_at AT TIME ZONE :zone)::date BETWEEN :from AND :to
+              AND created_at >= :from AND created_at < :toExclusive
         """
 
         return databaseClient.sql(query)
             .bind("userId", userId)
             .bind("language", language.name)
-            .bind("zone", zone.id)
             .bind("from", from)
-            .bind("to", to)
+            .bind("toExclusive", toExclusive)
             .map { row -> row.get("cnt", Long::class.javaObjectType)!!.toInt() }
             .one()
     }
@@ -205,13 +203,13 @@ class ProgressRepository(
             .all()
     }
 
-    fun loadMastery(userId: UUID, language: LanguageName, dueBefore: Instant): Mono<MasterySnapshot> {
+    fun loadMastery(userId: UUID, language: LanguageName, now: Instant): Mono<MasterySnapshot> {
         val levelColumns = (0..5).joinToString(", ") { level ->
             "COUNT(*) FILTER (WHERE wp.mastery_level = $level) AS level_$level"
         }
         val query = """
             SELECT $levelColumns,
-                   COUNT(*) FILTER (WHERE wp.next_review_at < :dueBefore) AS due
+                   COUNT(*) FILTER (WHERE wp.next_review_at <= :now AND wp.mastery_level < ${GamesConfig.WordMastery.MAX_LEVEL}) AS due
             FROM word_progress wp
                 INNER JOIN words w ON w.id = wp.word_id
             WHERE wp.user_id = :userId AND w.language = :language
@@ -220,7 +218,7 @@ class ProgressRepository(
         return databaseClient.sql(query)
             .bind("userId", userId)
             .bind("language", language.name)
-            .bind("dueBefore", dueBefore)
+            .bind("now", now)
             .map { row ->
                 MasterySnapshot(
                     distribution = (0..5).map { row.get("level_$it", Long::class.javaObjectType)!!.toInt() },

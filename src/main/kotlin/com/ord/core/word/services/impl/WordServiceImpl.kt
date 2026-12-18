@@ -155,6 +155,10 @@ class WordServiceImpl(
         }
 
         return save(word)
+            // Only the word insert can violate the unique index; XP errors must not look like a duplicate word.
+            .onErrorMap(DataIntegrityViolationException::class.java) {
+                ConflictException("Word already exists for this user, language, type and source word")
+            }
             .flatMap { saved ->
                 wordProgressService.createInitialProgress(saved.id!!, userId)
                     .map { progress -> wordMapper.toDTO(saved, WordProgressDTO.fromEntity(progress)) }
@@ -169,9 +173,6 @@ class WordServiceImpl(
                     .thenReturn(dto) }
             // Word, its progress and the XP event commit together: a failed event must not leave a word behind.
             .`as`(transactionalOperator::transactional)
-            .onErrorMap(DataIntegrityViolationException::class.java) {
-                ConflictException("Word already exists for this user, language, type and source word")
-            }
     }
 
     override fun findDefinedWords(

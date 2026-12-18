@@ -94,7 +94,6 @@ class ProgressServiceImpl(
         val today = now.atZone(zone).toLocalDate()
         val language = user.selectedLearningLanguage ?: return Mono.just(emptyOverview(today))
 
-        val endOfToday = today.plusDays(1).atStartOfDay(zone).toInstant()
         val week = AchievementPeriod.WEEK.rangeFor(today)
 
         // One query after another: the request holds a single pooled connection.
@@ -102,7 +101,7 @@ class ProgressServiceImpl(
             .flatMap { xpTotals ->
                 progressRepository.loadXpPerDay(user.id, language).collectList()
                     .flatMap { xpPerDay ->
-                        progressRepository.loadMastery(user.id, language, endOfToday)
+                        progressRepository.loadMastery(user.id, language, now)
                             .flatMap { mastery ->
                                 progressRepository
                                     .countEvents(user.id, language, ActivityEventKind.WORD_MASTERED, week.start, week.endInclusive)
@@ -221,7 +220,12 @@ class ProgressServiceImpl(
     ): Mono<Int> {
         return when (definition.metric) {
             ActivityEventKind.WORD_ADDED ->
-                progressRepository.countWords(userId, language, range.start, range.endInclusive, zone)
+                progressRepository.countWords(
+                    userId = userId,
+                    language = language,
+                    from = range.start.atStartOfDay(zone).toInstant(),
+                    toExclusive = range.endInclusive.plusDays(1).atStartOfDay(zone).toInstant(),
+                )
 
             else ->
                 progressRepository.countEvents(userId, language, definition.metric, range.start, range.endInclusive)

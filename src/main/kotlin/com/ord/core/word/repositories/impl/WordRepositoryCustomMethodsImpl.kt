@@ -344,7 +344,7 @@ class WordRepositoryCustomMethodsImpl(
         return WordProgressDTO(
             masteryLevel = masteryLevel,
             isMastered = masteryLevel >= GamesConfig.WordMastery.MAX_LEVEL,
-            isDue = !nextReviewAt.isAfter(Instant.now()),
+            isDue = !nextReviewAt.isAfter(Instant.now()) && masteryLevel < GamesConfig.WordMastery.MAX_LEVEL,
             correctCount = row.get("wp_correct_count", Int::class.javaObjectType)!!,
             incorrectCount = row.get("wp_incorrect_count", Int::class.javaObjectType)!!,
             lastReviewedAt = row.get("wp_last_reviewed_at", Instant::class.java),
@@ -407,18 +407,18 @@ class WordRepositoryCustomMethodsImpl(
     ): String {
         return when (sortBy) {
             GetAllWordsSortOptions.CREATED_AT -> when (sortDirection) {
-                SortDirection.ASC -> "ORDER BY words.created_at ASC"
-                SortDirection.DESC -> "ORDER BY words.created_at DESC"
+                SortDirection.ASC -> "ORDER BY words.created_at ASC, words.id"
+                SortDirection.DESC -> "ORDER BY words.created_at DESC, words.id"
             }
 
             GetAllWordsSortOptions.SOURCE_WORD -> when (sortDirection) {
-                SortDirection.ASC -> "ORDER BY words.source_word ASC"
-                SortDirection.DESC -> "ORDER BY words.source_word DESC"
+                SortDirection.ASC -> "ORDER BY words.source_word ASC, words.id"
+                SortDirection.DESC -> "ORDER BY words.source_word DESC, words.id"
             }
 
             GetAllWordsSortOptions.NEXT_REVIEW_AT -> when (sortDirection) {
-                SortDirection.ASC -> "ORDER BY wp.next_review_at ASC"
-                SortDirection.DESC -> "ORDER BY wp.next_review_at DESC"
+                SortDirection.ASC -> "ORDER BY wp.next_review_at ASC, words.id"
+                SortDirection.DESC -> "ORDER BY wp.next_review_at DESC, words.id"
             }
         }
     }
@@ -443,7 +443,12 @@ class WordRepositoryCustomMethodsImpl(
             add("words.language = :language")
             add("wp.id IS NOT NULL")
             mastered?.let { add(masteredCondition(it)) }
-            due?.let { add(if (it) "wp.next_review_at <= now()" else "wp.next_review_at > now()") }
+            due?.let {
+                add(
+                    if (it) "(wp.next_review_at <= now() AND wp.mastery_level < ${GamesConfig.WordMastery.MAX_LEVEL})"
+                    else "(wp.next_review_at > now() OR wp.mastery_level >= ${GamesConfig.WordMastery.MAX_LEVEL})"
+                )
+            }
             searchingPhrase?.let { add("words.source_word ILIKE :searchingPhrase") }
             bookmarked?.let { add("words.is_bookmarked = :bookmarked") }
             banksIds?.takeIf { it.isNotEmpty() }?.let { add("words.bank_id = ANY(:banksIds)") }

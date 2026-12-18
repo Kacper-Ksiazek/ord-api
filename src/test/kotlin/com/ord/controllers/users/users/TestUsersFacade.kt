@@ -18,6 +18,8 @@ import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.boot.test.context.SpringBootTest
@@ -188,6 +190,20 @@ class TestUsersFacade @Autowired constructor(
 
                 val response = usersAPIClient.updateTimezone(
                     body = UpdateTimezoneRequest("Mars/Olympus_Mons"),
+                    user = authenticatedUser
+                )
+
+                response.status shouldBe HttpStatus.BAD_REQUEST
+                userRepository.findById(authenticatedUser.userInfo.id).block()!!.timezone shouldBe "UTC"
+            }
+
+            @ParameterizedTest
+            @ValueSource(strings = ["UTC+2", "+02:00", "GMT-5", "EST", "europe/warsaw"])
+            fun `400 - only region time zones are accepted, not offsets or aliases`(timezone: String) {
+                val authenticatedUser = mockAuthenticatedUser()
+
+                val response = usersAPIClient.updateTimezone(
+                    body = UpdateTimezoneRequest(timezone),
                     user = authenticatedUser
                 )
 

@@ -14,7 +14,6 @@ import org.springframework.http.ResponseEntity
 import org.springframework.stereotype.Component
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
-import java.time.DateTimeException
 import java.time.ZoneId
 import java.util.UUID
 
@@ -45,11 +44,11 @@ class UsersFacadeImpl(
         userId: UUID,
         body: UpdateTimezoneRequest,
     ): Mono<ResponseEntity<MeResponse>> {
-        val timezone = try {
-            ZoneId.of(body.timezone).id
-        } catch (_: DateTimeException) {
+        // Only region ids (e.g. Europe/Warsaw): offsets like "UTC+2" mean different things in Java and in Postgres.
+        if (body.timezone !in ZoneId.getAvailableZoneIds()) {
             return Mono.error(BadRequestException("Unknown time zone: ${body.timezone}"))
         }
+        val timezone = body.timezone
 
         return userRepository
             .findById(userId)

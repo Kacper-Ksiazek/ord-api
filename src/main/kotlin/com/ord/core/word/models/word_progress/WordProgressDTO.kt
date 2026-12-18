@@ -34,7 +34,7 @@ data class WordProgressDTO(
             return WordProgressDTO(
                 masteryLevel = entity.masteryLevel,
                 isMastered = entity.isMastered(),
-                isDue = entity.isDue(now),
+                isDue = entity.needsReview(now),
                 correctCount = entity.correctCount,
                 incorrectCount = entity.incorrectCount,
                 lastReviewedAt = entity.lastReviewedAt,

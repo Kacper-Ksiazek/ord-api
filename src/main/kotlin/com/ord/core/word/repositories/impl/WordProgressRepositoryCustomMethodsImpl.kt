@@ -31,6 +31,8 @@ class WordProgressRepositoryCustomMethodsImpl(
             WHERE w.language = :language
               AND w.source_word = ANY(:origins)
               AND wp.user_id = :userId
+            ORDER BY wp.id
+            FOR UPDATE OF wp
         """
 
         return databaseClient.sql(selectQuery)

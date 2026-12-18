@@ -29,4 +29,7 @@ data class WordProgressEntity(
     fun isMastered(): Boolean = masteryLevel >= GamesConfig.WordMastery.MAX_LEVEL
 
     fun isDue(now: Instant = Instant.now()): Boolean = !nextReviewAt.isAfter(now)
+
+    /** Due and still worth practising: mastered words are not offered for review. */
+    fun needsReview(now: Instant = Instant.now()): Boolean = !isMastered() && isDue(now)
 }

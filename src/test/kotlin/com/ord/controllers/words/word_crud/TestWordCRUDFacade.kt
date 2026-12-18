@@ -383,6 +383,27 @@ class TestWordCRUDFacade @Autowired constructor(
             }
 
             @Test
+            fun `200 - Mastered words are never due, even when their review date has passed`() {
+                seedWordsWithProgress { wordId, _ ->
+                    WordProgressEntity(
+                        wordId = wordId,
+                        userId = authenticatedUser.userInfo.id,
+                        masteryLevel = 5,
+                        masteredAt = Instant.now().minus(40L, ChronoUnit.DAYS),
+                        nextReviewAt = Instant.now().minus(1L, ChronoUnit.DAYS),
+                    )
+                }
+
+                makeManyWordsRequest(due = true, perPage = 500).data.forEach {
+                    it.progress?.masteryLevel shouldNotBe 5
+                }
+
+                val notDue = makeManyWordsRequest(due = false, perPage = 500).data.filter { it.progress?.masteryLevel == 5 }
+                notDue.isNotEmpty() shouldBe true
+                notDue.forEach { it.progress?.isDue shouldBe false }
+            }
+
+            @Test
             fun `200 - Words can be sorted by the next review date`() {
                 seedWordsWithProgress { wordId, index ->
                     WordProgressEntity(
