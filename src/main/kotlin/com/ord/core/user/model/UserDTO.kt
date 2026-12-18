@@ -25,6 +25,9 @@ data class UserDTO(
     @Schema(description = "Whether the user has completed account initialization", example = "true")
     var isAccountInitialized: Boolean = false,
 
+    @Schema(description = "IANA time zone used to cut days for streaks and goals", example = "Europe/Warsaw")
+    var timezone: String = "UTC",
+
     @Schema(description = "Timestamp when the user account was created", example = "2024-01-15T10:30:00Z")
     val createdAt: Instant = Instant.now(),
 

@@ -29,8 +29,8 @@ import com.ord.features.game.variants.shared.dto.api_requests.StartGameRequest
 import com.ord.features.game.variants.shared.dto.api_requests.UnsafeStartGameRequestData
 import com.ord.features.game.variants.shared.dto.api_requests.helpers.WordUserAnswer
 import com.ord.features.game.variants.shared.enums.WordAnswerScore
-import com.ord.features.user_activity_log.model.enums.UserActivityType
-import com.ord.features.user_activity_log.repository.UserActivityLogRepository
+import com.ord.features.progress.model.enums.ActivityEventKind
+import com.ord.features.progress.repository.ProgressRepository
 import com.ord.seeders.factories.WordFactory
 import com.ord.shared.utils.HIDDEN_CHARACTER
 import com.ord.testing_utils.api.clients.games.CrosswordGameAPIClient
@@ -53,13 +53,15 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.http.HttpStatus
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.web.reactive.server.WebTestClient
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.*
 
 @DisplayName("- CrosswordGameController")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient(timeout = "180000") // 3 minutes
 class TestCrosswordGameFacade @Autowired constructor(
-    private val userActivityLogRepository: UserActivityLogRepository,
+    private val progressRepository: ProgressRepository,
     private val wordMockFactory: WordFactory,
     private val wordRepository: WordRepository,
     private val wordProgressRepository: WordProgressRepository,
@@ -535,13 +537,12 @@ class TestCrosswordGameFacade @Autowired constructor(
                 return response.body!!
             }
 
-            private fun assertUserActivityLogForCompletingCrossword(expectedType: UserActivityType) {
-                userActivityLogRepository.assertUserActivityLogForCompletingGame(
-                    expectedType = expectedType,
-
+            private fun assertGameCompletedXp(flawless: Boolean) {
+                progressRepository.assertGameCompletedEvent(
                     userId = authenticatedUser.userInfo.id,
                     language = crosswordSavedInDb.language,
-                    difficulty = crosswordSavedInDb.difficulty
+                    difficulty = crosswordSavedInDb.difficulty,
+                    flawless = flawless,
                 )
             }
 
@@ -552,12 +553,11 @@ class TestCrosswordGameFacade @Autowired constructor(
                 response.reviewedAnswers.questions.assertPointsForMistakesWereAssignedProperly(alteredAnswers)
             }
 
-            private fun assertDBPointsWereUpdatedProperly(
+            private fun assertWordMasteryWasUpdatedProperly(
                 response: FinishedCrosswordGameResponse,
                 alteredAnswers: Set<AlteredWordProperAnswer> = emptySet()
             ) {
-                wordRepository.assertDBPointsWereUpdatedProperly(
-                    wordProgressRepository = wordProgressRepository,
+                wordProgressRepository.assertWordMasteryWasUpdatedProperly(
                     words = crosswordSavedInDb.properAnswers.questions.values.toSet(),
                     language = crosswordSavedInDb.language,
                     userId = authenticatedUser.userInfo.id,
@@ -580,19 +580,19 @@ class TestCrosswordGameFacade @Autowired constructor(
             }
 
             @Test
-            fun `200 - Proper user activity log should be assigned after completing the game flawlessly`() {
+            fun `200 - XP should be awarded after completing the game flawlessly`() {
                 finishCrosswordGame()
 
-                assertUserActivityLogForCompletingCrossword(UserActivityType.CROSSWORD_GAME_COMPLETED_FLAWLESSLY)
+                assertGameCompletedXp(flawless = true)
             }
 
             @Test
-            fun `200 - Proper user activity log should be assigned after completing the game with mistakes`() {
+            fun `200 - XP should be awarded after completing the game with mistakes`() {
                 finishCrosswordGame(
                     numberOfProperAnswers = 9
                 )
 
-                assertUserActivityLogForCompletingCrossword(UserActivityType.CROSSWORD_GAME_COMPLETED_WITH_MISTAKES)
+                assertGameCompletedXp(flawless = false)
             }
 
             @Test
@@ -673,7 +673,7 @@ class TestCrosswordGameFacade @Autowired constructor(
             fun `200 - Points should be properly assigned - CORRECT`() {
                 val response: FinishedCrosswordGameResponse = finishCrosswordGame()
 
-                assertDBPointsWereUpdatedProperly(response)
+                assertWordMasteryWasUpdatedProperly(response)
             }
 
             @Test
@@ -692,7 +692,7 @@ class TestCrosswordGameFacade @Autowired constructor(
                     questionsAnswers = body
                 )
 
-                assertDBPointsWereUpdatedProperly(response)
+                assertWordMasteryWasUpdatedProperly(response)
             }
 
             @Test
@@ -709,7 +709,7 @@ class TestCrosswordGameFacade @Autowired constructor(
                     questionsAnswers = alteredAnswers.toRequestBody(perfectAnswers)
                 )
 
-                assertDBPointsWereUpdatedProperly(response)
+                assertWordMasteryWasUpdatedProperly(response)
             }
 
             @Test
@@ -732,11 +732,11 @@ class TestCrosswordGameFacade @Autowired constructor(
                     questionsAnswers = alteredAnswers.toRequestBody(perfectAnswers)
                 )
 
-                assertDBPointsWereUpdatedProperly(response)
+                assertWordMasteryWasUpdatedProperly(response)
             }
 
             @Test
-            fun `200 - Words can be marked as completed`() {
+            fun `200 - Words can be mastered`() {
                 crosswordSavedInDb = crosswordGameMocker.mockFromJsonSource(
                     userId = authenticatedUser.userInfo.id,
                     difficulty = GameDifficulty.MEDIUM
@@ -750,28 +750,22 @@ class TestCrosswordGameFacade @Autowired constructor(
 
                 wordProgressRepository.saveAll(
                     progressRecords.map {
-                        it.apply { points = GamesConfig.WordPoints.COMPLETE_WORD_THRESHOLD - 1 }
+                        it.apply {
+                            masteryLevel = GamesConfig.WordMastery.MAX_LEVEL - 1
+                            nextReviewAt = Instant.now().minus(1, ChronoUnit.DAYS)
+                        }
                     },
                 ).collectList().block()
 
                 val perfectAnswers: Set<WordUserAnswer> = getPerfectAnswersForQuestions()
 
-                val alteredAnswers: Set<AlteredWordProperAnswer> = perfectAnswers.mockAnswersWithMistakes(
-                    mistakes = mapOf(
-                        WordAnswerScore.HALF_CORRECT to 3,
-                    )
-                )
-
                 finishCrosswordGame(
-                    questionsAnswers = alteredAnswers.toRequestBody(perfectAnswers)
+                    questionsAnswers = perfectAnswers
                 )
 
                 val wordsUsedInGame = perfectAnswers.map { it.answer }
-                val gameWords = wordRepository
-                    .findAllByUserId(authenticatedUser.userInfo.id)
-                    .collectList()
-                    .block()!!
-                    .filter { it.sourceWord in wordsUsedInGame }
+                val gameWords = words.filter { it.sourceWord in wordsUsedInGame }
+                gameWords.isNotEmpty() shouldBe true
 
                 val progressByWordId = wordProgressRepository
                     .findAllByWordIdInAndUserId(gameWords.map { it.id!! }.toSet(), authenticatedUser.userInfo.id)
@@ -781,9 +775,13 @@ class TestCrosswordGameFacade @Autowired constructor(
 
                 gameWords.forEach { word ->
                     val progress = progressByWordId[word.id!!]!!
-                    progress.points shouldBeGreaterThanOrEqual GamesConfig.WordPoints.COMPLETE_WORD_THRESHOLD
-                    progress.completedAt shouldNotBe null
+                    progress.masteryLevel shouldBe GamesConfig.WordMastery.MAX_LEVEL
+                    progress.masteredAt shouldNotBe null
                 }
+
+                progressRepository
+                    .feedOf(authenticatedUser.userInfo.id, crosswordSavedInDb.language, ActivityEventKind.WORD_MASTERED)
+                    .shouldHaveSize(gameWords.size)
             }
         }
 

@@ -8,6 +8,16 @@ import reactor.core.publisher.Mono
 import java.util.*
 
 interface OngoingGameService : UserResourceService<OngoingGameEntity> {
+    /**
+     * Takes the game away from concurrent requests and runs [work] in the same transaction.
+     * Only the request that wins the claim runs [work]; the others fail with 404 and change nothing.
+     * Review, mastery updates, the finished game and its XP therefore commit or roll back together.
+     */
+    fun <T : Any> claimAndRun(
+        ongoingGame: OngoingGameDTO<*>,
+        work: () -> Mono<T>
+    ): Mono<T>
+
     fun completeGame(
         ongoingGame: OngoingGameDTO<*>,
         score: Int,

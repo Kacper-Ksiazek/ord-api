@@ -13,13 +13,14 @@ import com.ord.features.game.model.ongoing_game.OngoingGameMapper
 import com.ord.features.game.model.ongoing_game.enums.GameResult
 import com.ord.features.game.repositories.FinishedGameRepository
 import com.ord.features.game.repositories.OngoingGameRepository
-import com.ord.features.user_activity_log.model.enums.UserActivityType
-import com.ord.features.user_activity_log.repository.UserActivityLogRepository
+import com.ord.features.progress.model.enums.ActivityEventKind
+import com.ord.features.progress.repository.ProgressRepository
 import com.ord.seeders.factories.WordFactory
 import com.ord.seeders.factories.WordProgressFactory
 import com.ord.testing_utils.api.clients.games.CrosswordGameAPIClient
 import com.ord.testing_utils.dto.MockedAuthenticatedUser
 import com.ord.testing_utils.mocks.games.CrosswordGameMocker
+import com.ord.testing_utils.extensions.feedOf
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -35,7 +36,7 @@ import org.springframework.test.web.reactive.server.WebTestClient
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient(timeout = "180000") // 3 minutes
 class TestGameController @Autowired constructor(
-    private val userActivityLogRepository: UserActivityLogRepository,
+    private val progressRepository: ProgressRepository,
     private val wordMockFactory: WordFactory,
     private val wordRepository: WordRepository,
     private val wordProgressRepository: WordProgressRepository,
@@ -120,18 +121,13 @@ class TestGameController @Autowired constructor(
             }
 
             @Test
-            fun `200 - User activity log should be assigned after canceling the game`() {
+            fun `200 - No XP should be assigned after canceling the game`() {
                 cancelGame()
 
-                val logs = userActivityLogRepository.findAllByUserId(authenticatedUser.userInfo.id).collectList().block()!!
-                logs shouldHaveSize 1
-
-                logs.first().let {
-                    it.type shouldBe UserActivityType.GAME_QUIT
-                    it.language shouldBe ongoingCrosswordSavedInDb.language
-                    it.points shouldBe UserActivityType.GAME_QUIT.points
-                    it.gameDifficulty shouldBe ongoingCrosswordSavedInDb.difficulty
-                }
+                progressRepository
+                    .feedOf(authenticatedUser.userInfo.id, ongoingCrosswordSavedInDb.language)
+                    .filter { it.kind == ActivityEventKind.GAME_COMPLETED }
+                    .shouldHaveSize(0)
             }
         }
 

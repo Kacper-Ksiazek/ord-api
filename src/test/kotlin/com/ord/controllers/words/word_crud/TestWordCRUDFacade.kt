@@ -21,6 +21,7 @@ import com.ord.core.word.models.word.WordEntity
 import com.ord.core.word.models.word.enums.WordExtraMark
 import com.ord.core.word.models.word.enums.WordType
 import com.ord.core.word.models.word_details.enums.WordCollocationFrequency
+import com.ord.core.word.models.word_progress.WordProgressEntity
 import com.ord.core.word.models.word_details.jsonb.ExampleSentence
 import com.ord.core.word.models.word_details.jsonb.WordCollocation
 import com.ord.core.word.repositories.WordProgressRepository
@@ -40,6 +41,8 @@ import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -114,7 +117,8 @@ class TestWordCRUDFacade @Autowired constructor(
 
                 wordType: WordType? = null,
                 wordTypes: List<WordType>? = null,
-                completed: Boolean? = null,
+                mastered: Boolean? = null,
+                due: Boolean? = null,
                 searchingPhrase: String? = null,
                 bookmarked: Boolean? = null,
                 wordExtraMark: WordExtraMark? = null,
@@ -132,7 +136,8 @@ class TestWordCRUDFacade @Autowired constructor(
                     perPage = perPage,
                     wordType = wordType,
                     wordTypes = wordTypes,
-                    completed = completed,
+                    mastered = mastered,
+                    due = due,
                     searchingPhrase = searchingPhrase,
                     bookmarked = bookmarked,
                     wordExtraMark = wordExtraMark,
@@ -334,36 +339,105 @@ class TestWordCRUDFacade @Autowired constructor(
 
             @ParameterizedTest
             @ValueSource(booleans = [true, false])
-            fun `200 - Words can be fetched with filtering - by completed status `(completed: Boolean) {
+            fun `200 - Words can be fetched with filtering - by mastered status `(mastered: Boolean) {
+                seedWordsWithProgress { wordId, index ->
+                    WordProgressEntity(
+                        wordId = wordId,
+                        userId = authenticatedUser.userInfo.id,
+                        masteryLevel = if (index % 2 == 0) GamesConfig.WordMastery.MAX_LEVEL else 1,
+                    )
+                }
+
+                val body: PaginatedDataResponse<WordListItem> = makeManyWordsRequest(
+                    mastered = mastered,
+                    perPage = 500
+                )
+
+                body.data.isNotEmpty() shouldBe true
+                body.data.forEach {
+                    it.progress?.isMastered shouldBe mastered
+                }
+            }
+
+            @ParameterizedTest
+            @ValueSource(booleans = [true, false])
+            fun `200 - Words can be fetched with filtering - by due status `(due: Boolean) {
+                seedWordsWithProgress { wordId, index ->
+                    WordProgressEntity(
+                        wordId = wordId,
+                        userId = authenticatedUser.userInfo.id,
+                        masteryLevel = 2,
+                        nextReviewAt = Instant.now().plus(if (index % 2 == 0) -1L else 3L, ChronoUnit.DAYS),
+                    )
+                }
+
+                val body: PaginatedDataResponse<WordListItem> = makeManyWordsRequest(
+                    due = due,
+                    perPage = 500
+                )
+
+                body.data.isNotEmpty() shouldBe true
+                body.data.forEach {
+                    it.progress?.isDue shouldBe due
+                }
+            }
+
+            @Test
+            fun `200 - Mastered words are never due, even when their review date has passed`() {
+                seedWordsWithProgress { wordId, _ ->
+                    WordProgressEntity(
+                        wordId = wordId,
+                        userId = authenticatedUser.userInfo.id,
+                        masteryLevel = 5,
+                        masteredAt = Instant.now().minus(40L, ChronoUnit.DAYS),
+                        nextReviewAt = Instant.now().minus(1L, ChronoUnit.DAYS),
+                    )
+                }
+
+                makeManyWordsRequest(due = true, perPage = 500).data.forEach {
+                    it.progress?.masteryLevel shouldNotBe 5
+                }
+
+                val notDue = makeManyWordsRequest(due = false, perPage = 500).data.filter { it.progress?.masteryLevel == 5 }
+                notDue.isNotEmpty() shouldBe true
+                notDue.forEach { it.progress?.isDue shouldBe false }
+            }
+
+            @Test
+            fun `200 - Words can be sorted by the next review date`() {
+                seedWordsWithProgress { wordId, index ->
+                    WordProgressEntity(
+                        wordId = wordId,
+                        userId = authenticatedUser.userInfo.id,
+                        masteryLevel = 2,
+                        nextReviewAt = Instant.now().plus(index.toLong(), ChronoUnit.DAYS),
+                    )
+                }
+
+                val body = makeManyWordsRequest(
+                    sortBy = GetAllWordsSortOptions.NEXT_REVIEW_AT,
+                    sortDirection = SortDirection.ASC,
+                    perPage = 500
+                )
+
+                val reviewDates = body.data.map { it.progress!!.nextReviewAt }
+                reviewDates shouldBe reviewDates.sorted()
+            }
+
+            private fun seedWordsWithProgress(progressFor: (wordId: UUID, index: Int) -> WordProgressEntity) {
                 val wordsToAdd = wordRepository.saveAll(
                     List(10) {
                         wordMockFactory.mockEntity(
                             userId = authenticatedUser.userInfo.id,
+                            language = learningLanguage,
                         )
                     },
                 ).collectList().block()!!
 
-                val progressEntities = wordsToAdd.map { word ->
-                    com.ord.core.word.models.word_progress.WordProgressEntity(
-                        wordId = word.id!!,
-                        userId = word.userId,
-                        points = if (completed) GamesConfig.WordPoints.COMPLETE_WORD_THRESHOLD else 0,
-                        completedAt = if (completed) java.time.Instant.now() else null,
-                        firstCompletedAt = if (completed) java.time.Instant.now() else null,
-                    )
-                }
-                wordProgressRepository.saveAll(progressEntities).collectList().block()
-
-                val body: PaginatedDataResponse<WordListItem> = makeManyWordsRequest(
-                    completed = completed,
-                    perPage = 500
-                )
-
-                body.data.forEach {
-                    it.progress?.isCompleted shouldBe completed
-                }
+                wordProgressRepository.saveAll(
+                    wordsToAdd.mapIndexed { index, word -> progressFor(word.id!!, index) },
+                ).collectList().block()
             }
-
 
             @Test
             fun `200 - Words can be fetched with filtering - by bank`() {
@@ -446,7 +520,8 @@ class TestWordCRUDFacade @Autowired constructor(
                 wordTypes: Any? = null,
                 searchingPhrase: Any? = null,
                 bookmarked: Any? = null,
-                completed: Any? = null,
+                mastered: Any? = null,
+                due: Any? = null,
                 wordExtraMark: Any? = null,
                 wordExtraMarks: Any? = null,
 
@@ -464,7 +539,8 @@ class TestWordCRUDFacade @Autowired constructor(
                     perPage = perPage,
                     wordType = wordType,
                     wordTypes = wordTypes,
-                    completed = completed,
+                    mastered = mastered,
+                    due = due,
                     wordExtraMark = wordExtraMark,
                     wordExtraMarks = wordExtraMarks,
                     bookmarked = bookmarked,
@@ -567,9 +643,17 @@ class TestWordCRUDFacade @Autowired constructor(
 
             @ParameterizedTest
             @ValueSource(strings = ["-1", "0.5", "1.5", "abc"])
-            fun `400 - Words cannot be fetched with invalid param - completed`(parameter: String) {
+            fun `400 - Words cannot be fetched with invalid param - mastered`(parameter: String) {
                 makeManyWordsRequestUnsafe(
-                    completed = parameter
+                    mastered = parameter
+                )
+            }
+
+            @ParameterizedTest
+            @ValueSource(strings = ["-1", "0.5", "1.5", "abc"])
+            fun `400 - Words cannot be fetched with invalid param - due`(parameter: String) {
+                makeManyWordsRequestUnsafe(
+                    due = parameter
                 )
             }
 

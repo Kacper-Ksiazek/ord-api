@@ -10,6 +10,7 @@ import com.ord.core.langugae_proficiency.model.enums.LanguageName
 import com.ord.core.langugae_proficiency.model.enums.LanguageProficiencyLevel
 import com.ord.core.security.UserRepository
 import com.ord.core.user.api.requests.InitUserAccountRequest
+import com.ord.core.user.api.requests.UpdateTimezoneRequest
 import com.ord.testing_utils.api.clients.UsersAPIClient
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -17,6 +18,8 @@ import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.boot.test.context.SpringBootTest
@@ -147,6 +150,74 @@ class TestUsersFacade @Autowired constructor(
                 val response = client.me(user = authenticatedUser)
 
                 response.status shouldBe HttpStatus.FORBIDDEN
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("[PUT] /api/v1/users/me/timezone - update time zone")
+    inner class UpdateTimezoneTests {
+
+        @Nested
+        @DisplayName("Positive")
+        inner class Positive {
+            @Test
+            fun `200 - should store the time zone`() {
+                val authenticatedUser = mockAuthenticatedUser()
+
+                val response = usersAPIClient.updateTimezone(
+                    body = UpdateTimezoneRequest("Europe/Warsaw"),
+                    user = authenticatedUser
+                )
+
+                response.status shouldBe HttpStatus.OK
+                userRepository.findById(authenticatedUser.userInfo.id).block()!!.timezone shouldBe "Europe/Warsaw"
+                response.body!!.timezone shouldBe "Europe/Warsaw"
+            }
+        }
+
+        @Nested
+        @DisplayName("Negative")
+        inner class Negative {
+            @Test
+            fun `401 - anonymous user cannot update the time zone`() {
+                usersAPIClient.updateTimezone(UpdateTimezoneRequest("Europe/Warsaw")).status shouldBe
+                    HttpStatus.UNAUTHORIZED
+            }
+
+            @Test
+            fun `400 - unknown time zone is rejected and the old one stays`() {
+                val authenticatedUser = mockAuthenticatedUser()
+
+                val response = usersAPIClient.updateTimezone(
+                    body = UpdateTimezoneRequest("Mars/Olympus_Mons"),
+                    user = authenticatedUser
+                )
+
+                response.status shouldBe HttpStatus.BAD_REQUEST
+                userRepository.findById(authenticatedUser.userInfo.id).block()!!.timezone shouldBe "UTC"
+            }
+
+            @ParameterizedTest
+            @ValueSource(strings = ["UTC+2", "+02:00", "GMT-5", "EST", "europe/warsaw"])
+            fun `400 - only region time zones are accepted, not offsets or aliases`(timezone: String) {
+                val authenticatedUser = mockAuthenticatedUser()
+
+                val response = usersAPIClient.updateTimezone(
+                    body = UpdateTimezoneRequest(timezone),
+                    user = authenticatedUser
+                )
+
+                response.status shouldBe HttpStatus.BAD_REQUEST
+                userRepository.findById(authenticatedUser.userInfo.id).block()!!.timezone shouldBe "UTC"
+            }
+
+            @Test
+            fun `400 - blank time zone is rejected`() {
+                val authenticatedUser = mockAuthenticatedUser()
+
+                usersAPIClient.updateTimezone(UpdateTimezoneRequest(" "), user = authenticatedUser).status shouldBe
+                    HttpStatus.BAD_REQUEST
             }
         }
     }

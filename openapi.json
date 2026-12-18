@@ -25,10 +25,6 @@
     ],
     "tags": [
         {
-            "name": "6. Home",
-            "description": "Landing summary for the selected learning language"
-        },
-        {
             "name": "8. AI Explainer",
             "description": "AI-powered explanations of words and phrases for language learning"
         },
@@ -57,12 +53,12 @@
             "description": "Crossword puzzle game variant endpoints"
         },
         {
-            "name": "3. Games: Crossword",
-            "description": "Crossword puzzle game variant for vocabulary practice"
+            "name": "6. Progress",
+            "description": "XP, streak, word mastery, daily and weekly goals, and the activity feed"
         },
         {
-            "name": "6. Home",
-            "description": "Landing page reads: vocabulary, conversations, and finished games, plus this year's activity"
+            "name": "3. Games: Crossword",
+            "description": "Crossword puzzle game variant for vocabulary practice"
         },
         {
             "name": "1. Core: Authentication",
@@ -138,6 +134,50 @@
         }
     ],
     "paths": {
+        "/api/v1/users/me/timezone": {
+            "put": {
+                "tags": [
+                    "1. Core: Users"
+                ],
+                "summary": "Update time zone",
+                "description": "Stores the user's IANA time zone. Streaks, daily goals and weekly goals cut days in this zone, so the client should send the browser's time zone.",
+                "operationId": "updateTimezone",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateTimezoneRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "400": {
+                        "description": "Unknown time zone",
+                        "content": {}
+                    },
+                    "200": {
+                        "description": "Time zone updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not authenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "auth-cookie": []
+                    }
+                ]
+            }
+        },
         "/api/v1/words/": {
             "post": {
                 "tags": [
@@ -2455,14 +2495,14 @@
                 ]
             }
         },
-        "/api/v1/home": {
+        "/api/v1/progress/overview": {
             "get": {
                 "tags": [
-                    "6. Home"
+                    "6. Progress"
                 ],
-                "summary": "Get home summary",
-                "description": "Count cards, sparklines, and recent items for the authenticated user and their selected learning language. When no language is selected, totals are zero.",
-                "operationId": "getHome",
+                "summary": "Get progress overview",
+                "description": "XP and level, streak, word mastery distribution and current daily/weekly goals for the user's selected learning language. Days are cut in the user's time zone. When no language is selected, everything is zero.",
+                "operationId": "getProgressOverview",
                 "responses": {
                     "400": {
                         "description": "Bad Request",
@@ -2475,11 +2515,11 @@
                         }
                     },
                     "200": {
-                        "description": "Home summary retrieved successfully",
+                        "description": "Progress overview retrieved successfully",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/HomeResponse"
+                                    "$ref": "#/components/schemas/ProgressOverviewResponse"
                                 }
                             }
                         }
@@ -2495,14 +2535,34 @@
                 ]
             }
         },
-        "/api/v1/home/activity": {
+        "/api/v1/progress/events": {
             "get": {
                 "tags": [
-                    "6. Home"
+                    "6. Progress"
                 ],
-                "summary": "Get home activity",
-                "description": "Sparse day counts for the current UTC calendar year. When no language is selected, the year has no days.",
-                "operationId": "getActivity",
+                "summary": "Get activity feed",
+                "description": "Paginated feed of XP events (completed games, mastered words, unlocked goals, added words), newest first, for the user's selected learning language. Words added on the same day are grouped into one item. `perPage` is capped at 100.",
+                "operationId": "getProgressEvents",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "perPage",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
                 "responses": {
                     "400": {
                         "description": "Bad Request",
@@ -2515,11 +2575,11 @@
                         }
                     },
                     "200": {
-                        "description": "Home activity retrieved successfully",
+                        "description": "Activity feed retrieved successfully",
                         "content": {
-                            "application/json": {
+                            "*/*": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/HomeActivityPerDay"
+                                    "$ref": "#/components/schemas/PaginatedDataResponseActivityEventResponse"
                                 }
                             }
                         }
@@ -3042,6 +3102,75 @@
                     }
                 }
             },
+            "UpdateTimezoneRequest": {
+                "type": "object",
+                "description": "Time zone used to cut days for streaks and goals",
+                "properties": {
+                    "timezone": {
+                        "type": "string",
+                        "description": "IANA time zone id",
+                        "example": "Europe/Warsaw",
+                        "maxLength": 64,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "timezone"
+                ]
+            },
+            "MeResponse": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "timezone": {
+                        "type": "string"
+                    },
+                    "nativeLanguage": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Supported languages in the platform",
+                        "enum": [
+                            "POLISH",
+                            "ENGLISH",
+                            "GERMAN",
+                            "FRENCH",
+                            "SPANISH",
+                            "ITALIAN",
+                            "NORWEGIAN",
+                            "RUSSIAN",
+                            "SLOVENIAN"
+                        ]
+                    },
+                    "selectedLearningLanguage": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Supported languages in the platform",
+                        "enum": [
+                            "POLISH",
+                            "ENGLISH",
+                            "GERMAN",
+                            "FRENCH",
+                            "SPANISH",
+                            "ITALIAN",
+                            "NORWEGIAN",
+                            "RUSSIAN",
+                            "SLOVENIAN"
+                        ]
+                    },
+                    "accountInitialized": {
+                        "type": "boolean"
+                    }
+                }
+            },
             "CreateBankRequest": {
                 "type": "object",
                 "properties": {
@@ -3347,31 +3476,53 @@
             },
             "WordProgressDTO": {
                 "type": "object",
-                "description": "Learning progress for an active word",
+                "description": "Spaced repetition progress of an active word",
                 "properties": {
-                    "points": {
+                    "masteryLevel": {
                         "type": "integer",
                         "format": "int32",
-                        "description": "Accumulated mastery points from games",
-                        "example": 3
+                        "description": "Mastery level, 0 (new) to 5 (mastered)",
+                        "example": 2,
+                        "maximum": 5,
+                        "minimum": 0
                     },
-                    "completedAt": {
+                    "correctCount": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Number of correct answers",
+                        "example": 4
+                    },
+                    "incorrectCount": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Number of incorrect answers",
+                        "example": 2
+                    },
+                    "lastReviewedAt": {
                         "type": [
                             "string",
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "Timestamp of the current completion state"
+                        "description": "Timestamp of the last review"
                     },
-                    "firstCompletedAt": {
+                    "nextReviewAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Timestamp when the word becomes due for review"
+                    },
+                    "masteredAt": {
                         "type": [
                             "string",
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "Timestamp of the first time the word was completed"
+                        "description": "Timestamp when the word reached the top mastery level"
                     },
-                    "completed": {
+                    "mastered": {
+                        "type": "boolean"
+                    },
+                    "due": {
                         "type": "boolean"
                     }
                 }
@@ -3867,7 +4018,13 @@
                             "null"
                         ]
                     },
-                    "completed": {
+                    "mastered": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    },
+                    "due": {
                         "type": [
                             "boolean",
                             "null"
@@ -3910,7 +4067,8 @@
                         ],
                         "enum": [
                             "CREATED_AT",
-                            "SOURCE_WORD"
+                            "SOURCE_WORD",
+                            "NEXT_REVIEW_AT"
                         ]
                     }
                 },
@@ -4743,6 +4901,11 @@
                             "SLOVENIAN"
                         ],
                         "example": "SPANISH"
+                    },
+                    "timezone": {
+                        "type": "string",
+                        "description": "IANA time zone used to cut days for streaks and goals",
+                        "example": "Europe/Warsaw"
                     },
                     "createdAt": {
                         "type": "string",
@@ -5851,16 +6014,16 @@
                     "propertyName": "sender"
                 },
                 "properties": {
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
                     "sender": {
                         "type": "string",
                         "enum": [
                             "USER",
                             "AI"
                         ]
-                    },
-                    "createdAt": {
-                        "type": "string",
-                        "format": "date-time"
                     },
                     "messageOrder": {
                         "type": "integer",
@@ -7092,298 +7255,234 @@
                     }
                 }
             },
-            "HomeActivityDay": {
+            "AchievementProgress": {
                 "type": "object",
-                "description": "One UTC day of home activity",
+                "description": "Progress towards a daily or weekly goal",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "description": "Stable goal code, the client maps it to a title",
+                        "example": "WORDS_ADDED_DAILY_10"
+                    },
+                    "period": {
+                        "type": "string",
+                        "enum": [
+                            "DAY",
+                            "WEEK"
+                        ]
+                    },
+                    "progress": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Progress in the current period, capped at the target",
+                        "example": 7
+                    },
+                    "target": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Value that unlocks the goal",
+                        "example": 10
+                    },
+                    "xpBonus": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "XP paid when the goal is unlocked",
+                        "example": 30
+                    },
+                    "unlockedAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "description": "When the goal was unlocked in the current period"
+                    }
+                }
+            },
+            "MasteryOverview": {
+                "type": "object",
+                "description": "How the user's words are spread over mastery levels",
+                "properties": {
+                    "distribution": {
+                        "type": "array",
+                        "description": "Number of words per mastery level; index = level 0..5",
+                        "items": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    "dueToday": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Words due for review until the end of today (user's time zone)",
+                        "example": 18
+                    },
+                    "masteredTotal": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Words at the top mastery level",
+                        "example": 96
+                    },
+                    "masteredThisWeek": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Words mastered during the current week",
+                        "example": 7
+                    }
+                }
+            },
+            "ProgressOverviewResponse": {
+                "type": "object",
+                "description": "XP, streak, word mastery and daily/weekly goals for the user's selected learning language",
+                "properties": {
+                    "xp": {
+                        "$ref": "#/components/schemas/XpOverview"
+                    },
+                    "streak": {
+                        "$ref": "#/components/schemas/StreakOverview"
+                    },
+                    "mastery": {
+                        "$ref": "#/components/schemas/MasteryOverview"
+                    },
+                    "achievements": {
+                        "type": "array",
+                        "description": "Current day and week goals with their progress",
+                        "items": {
+                            "$ref": "#/components/schemas/AchievementProgress"
+                        }
+                    }
+                }
+            },
+            "StreakDay": {
+                "type": "object",
+                "description": "XP earned on a single local day",
                 "properties": {
                     "date": {
                         "type": "string",
-                        "description": "UTC date",
-                        "example": "2026-09-30"
+                        "description": "Local date",
+                        "example": "2026-11-28"
                     },
-                    "count": {
-                        "type": "integer",
-                        "format": "int64",
-                        "description": "Events recorded that day",
-                        "example": 4
-                    }
-                }
-            },
-            "HomeConversationsOverview": {
-                "type": "object",
-                "description": "Conversation card: totals and 90-day sparklines",
-                "properties": {
-                    "total": {
-                        "type": "integer",
-                        "format": "int64",
-                        "description": "All conversations in the selected language",
-                        "example": 3
-                    },
-                    "messagesTotal": {
-                        "type": "integer",
-                        "format": "int64",
-                        "description": "All messages in those conversations, from the user and the AI",
-                        "example": 28
-                    },
-                    "createdLast30Days": {
-                        "type": "integer",
-                        "format": "int64",
-                        "description": "Conversations created in the current UTC calendar month, including today",
-                        "example": 1
-                    },
-                    "messagesLast30Days": {
-                        "type": "integer",
-                        "format": "int64",
-                        "description": "Messages created in the current UTC calendar month, from the user and the AI",
-                        "example": 8
-                    },
-                    "createdTrend": {
-                        "type": "array",
-                        "description": "Conversations created per UTC day for the last 90 days, including zeros",
-                        "items": {
-                            "$ref": "#/components/schemas/HomeActivityDay"
-                        }
-                    },
-                    "messagesTrend": {
-                        "type": "array",
-                        "description": "Messages created per UTC day for the last 90 days, including zeros",
-                        "items": {
-                            "$ref": "#/components/schemas/HomeActivityDay"
-                        }
-                    }
-                }
-            },
-            "HomeGamesOverview": {
-                "type": "object",
-                "description": "Games card. comingSoon stays true until the games UI ships.",
-                "properties": {
-                    "comingSoon": {
-                        "type": "boolean",
-                        "description": "Games practice is not on the home screen yet",
-                        "example": true
-                    },
-                    "total": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ],
-                        "format": "int64",
-                        "description": "Finished games stored for this user and language. Null when that count is not available."
-                    },
-                    "last30Days": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ],
-                        "format": "int64",
-                        "description": "Finished games recorded in the current UTC calendar month. Null when that count is not available."
-                    },
-                    "trend": {
-                        "type": "array",
-                        "description": "Finished games per UTC day for the last 90 days, including zeros",
-                        "items": {
-                            "$ref": "#/components/schemas/HomeActivityDay"
-                        }
-                    }
-                }
-            },
-            "HomeOverviews": {
-                "type": "object",
-                "description": "Count cards and their sparklines",
-                "properties": {
-                    "words": {
-                        "$ref": "#/components/schemas/HomeWordsOverview"
-                    },
-                    "conversations": {
-                        "$ref": "#/components/schemas/HomeConversationsOverview"
-                    },
-                    "games": {
-                        "$ref": "#/components/schemas/HomeGamesOverview"
-                    }
-                }
-            },
-            "HomeRecentContent": {
-                "type": "object",
-                "description": "Up to three latest words and conversations for the selected learning language",
-                "properties": {
-                    "words": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/HomeRecentWord"
-                        }
-                    },
-                    "conversations": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/HomeRecentConversation"
-                        }
-                    }
-                }
-            },
-            "HomeRecentConversation": {
-                "type": "object",
-                "description": "Conversation preview on the home screen",
-                "properties": {
-                    "id": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "topic": {
-                        "type": "string"
-                    },
-                    "type": {
-                        "type": "string",
-                        "enum": [
-                            "SMALL_TALK",
-                            "SCENARIO_ROLEPLAY",
-                            "EXAM_PRACTICE",
-                            "TOPIC_EXPLORATION",
-                            "OXFORD_DEBATE"
-                        ]
-                    },
-                    "aiTone": {
-                        "type": "string",
-                        "enum": [
-                            "FRIENDLY",
-                            "FORMAL",
-                            "HUMOROUS",
-                            "NEUTRAL",
-                            "ENCOURAGING",
-                            "CHALLENGING"
-                        ]
-                    },
-                    "aiInterlocutorName": {
-                        "type": "string"
-                    },
-                    "aiInterlocutorAvatarId": {
-                        "type": "string"
-                    },
-                    "updatedAt": {
-                        "type": "string",
-                        "format": "date-time",
-                        "description": "Last update, used as the row date"
-                    }
-                }
-            },
-            "HomeRecentWord": {
-                "type": "object",
-                "description": "Word preview on the home screen. Definition is truncated.",
-                "properties": {
-                    "id": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "sourceWord": {
-                        "type": "string"
-                    },
-                    "translation": {
-                        "type": "string"
-                    },
-                    "definitionPreview": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "Definition trimmed to 160 characters"
-                    },
-                    "type": {
-                        "type": "string",
-                        "description": "Type of word or expression",
-                        "enum": [
-                            "NOUN",
-                            "VERB",
-                            "ADJECTIVE",
-                            "ADVERB",
-                            "IDIOM",
-                            "PHRASE"
-                        ]
-                    },
-                    "extraMark": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "Extra marks or tags for word classification by register or domain",
-                        "enum": [
-                            "OFFENSIVE",
-                            "SLANG",
-                            "FORMAL",
-                            "INFORMAL",
-                            "SCIENTIFIC",
-                            "TECHNICAL",
-                            "LEGAL",
-                            "MEDICAL",
-                            "COLLOQUIAL",
-                            "POETIC"
-                        ]
-                    },
-                    "bookmarked": {
-                        "type": "boolean"
-                    }
-                }
-            },
-            "HomeResponse": {
-                "type": "object",
-                "description": "Landing summary for the authenticated user and their selected learning language",
-                "properties": {
-                    "overviews": {
-                        "$ref": "#/components/schemas/HomeOverviews",
-                        "description": "Count cards and sparklines"
-                    },
-                    "recentContent": {
-                        "$ref": "#/components/schemas/HomeRecentContent",
-                        "description": "Recent words and conversations"
-                    }
-                }
-            },
-            "HomeWordsOverview": {
-                "type": "object",
-                "description": "Word card: totals and the 90-day sparkline",
-                "properties": {
-                    "total": {
-                        "type": "integer",
-                        "format": "int64",
-                        "description": "All words in the selected language",
-                        "example": 40
-                    },
-                    "addedLast30Days": {
-                        "type": "integer",
-                        "format": "int64",
-                        "description": "Words created in the current UTC calendar month, including today",
-                        "example": 6
-                    },
-                    "byType": {
-                        "type": "object",
-                        "additionalProperties": {
-                            "type": "integer",
-                            "format": "int64"
-                        },
-                        "description": "Count per word type. Types with zero words are omitted."
-                    },
-                    "trend": {
-                        "type": "array",
-                        "description": "Words created per UTC day for the last 90 days, including zeros",
-                        "items": {
-                            "$ref": "#/components/schemas/HomeActivityDay"
-                        }
-                    }
-                }
-            },
-            "HomeActivityPerDay": {
-                "type": "object",
-                "description": "Days in the current UTC calendar year with any learning activity",
-                "properties": {
-                    "year": {
+                    "xp": {
                         "type": "integer",
                         "format": "int32",
-                        "description": "Current calendar year in UTC",
-                        "example": 2026
+                        "description": "XP earned that day",
+                        "example": 140
+                    }
+                }
+            },
+            "StreakOverview": {
+                "type": "object",
+                "description": "Consecutive days with earned XP",
+                "properties": {
+                    "current": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Current streak in days",
+                        "example": 9
                     },
-                    "days": {
+                    "longest": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Longest streak ever, in days",
+                        "example": 21
+                    },
+                    "activeToday": {
+                        "type": "boolean",
+                        "description": "Whether the user already earned XP today",
+                        "example": true
+                    },
+                    "lastDays": {
                         "type": "array",
-                        "description": "Days in that year whose count is greater than zero",
+                        "description": "XP per local day for the last 14 days, oldest first, today last",
                         "items": {
-                            "$ref": "#/components/schemas/HomeActivityDay"
+                            "$ref": "#/components/schemas/StreakDay"
+                        }
+                    }
+                }
+            },
+            "XpOverview": {
+                "type": "object",
+                "description": "Experience points and level",
+                "properties": {
+                    "total": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "All-time XP",
+                        "example": 8420
+                    },
+                    "today": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "XP earned today in the user's time zone",
+                        "example": 180
+                    },
+                    "level": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Current level, starting at 1",
+                        "example": 12
+                    },
+                    "xpIntoLevel": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "XP collected inside the current level",
+                        "example": 640
+                    },
+                    "xpForNextLevel": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "XP span of the current level",
+                        "example": 1000
+                    }
+                }
+            },
+            "ActivityEventResponse": {
+                "type": "object",
+                "description": "One item of the activity feed",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Event id. Words added on the same day are grouped into a single item"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "GAME_COMPLETED",
+                            "WORD_ADDED",
+                            "WORD_MASTERED",
+                            "ACHIEVEMENT_UNLOCKED"
+                        ]
+                    },
+                    "xp": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "XP paid for the event",
+                        "example": 112
+                    },
+                    "metadata": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "description": "Kind specific details. GAME_COMPLETED: gameType, grade, difficulty, accuracy, score. WORD_MASTERED: wordId, sourceWord, reviews, days. WORD_ADDED: count, words (up to 3 latest). ACHIEVEMENT_UNLOCKED: code, period, periodKey."
+                    },
+                    "at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "PaginatedDataResponseActivityEventResponse": {
+                "type": "object",
+                "description": "Generic paginated response wrapper for list endpoints",
+                "properties": {
+                    "pagination": {
+                        "$ref": "#/components/schemas/PaginationData",
+                        "description": "Pagination metadata"
+                    },
+                    "data": {
+                        "type": "array",
+                        "description": "Array of results for the current page",
+                        "items": {
+                            "$ref": "#/components/schemas/ActivityEventResponse"
                         }
                     }
                 }
@@ -7753,7 +7852,8 @@
                 "type": "string",
                 "enum": [
                     "CREATED_AT",
-                    "SOURCE_WORD"
+                    "SOURCE_WORD",
+                    "NEXT_REVIEW_AT"
                 ]
             },
             "WordToggleableProperty": {
@@ -7979,30 +8079,20 @@
                     "INCORRECT"
                 ]
             },
-            "UserActivityFrequency": {
+            "AchievementPeriod": {
                 "type": "string",
                 "enum": [
-                    "DAILY",
-                    "WEEKLY",
-                    "MONTHLY",
-                    "NON_PERIODIC"
+                    "DAY",
+                    "WEEK"
                 ]
             },
-            "UserActivityType": {
+            "ActivityEventKind": {
                 "type": "string",
                 "enum": [
-                    "CROSSWORD_GAME_COMPLETED_FLAWLESSLY",
-                    "CROSSWORD_GAME_COMPLETED_WITH_MISTAKES",
-                    "WORDS_TYPING_GAME_COMPLETED_FLAWLESSLY",
-                    "WORDS_TYPING_GAME_COMPLETED_WITH_MISTAKES",
-                    "SENTENCES_WRITING_GAME_COMPLETED_FLAWLESSLY",
-                    "SENTENCES_WRITING_GAME_COMPLETED_WITH_MISTAKES",
-                    "GAME_QUIT",
-                    "WORDS_ADDED_IN_ONE_DAY_10",
-                    "WORDS_ADDED_IN_ONE_WEEK_50",
-                    "WORD_COMPLETED",
-                    "WORDS_COMPLETED_IN_ONE_DAY_10",
-                    "WORDS_COMPLETED_IN_ONE_WEEK_30"
+                    "GAME_COMPLETED",
+                    "WORD_ADDED",
+                    "WORD_MASTERED",
+                    "ACHIEVEMENT_UNLOCKED"
                 ]
             },
             "SortDirection": {
