@@ -1,14 +1,13 @@
 package com.ord.core.word.repositories.impl
 
-import com.ord.config.GamesConfig
 import com.ord.core.langugae_proficiency.model.enums.LanguageName
 import com.ord.core.word.api.crud.requests.enums.GetAllWordsSortOptions
 import com.ord.core.word.api.crud.responses.dto.DefinedWordResponse
 import com.ord.core.word.api.crud.responses.dto.SingleWordResponse
 import com.ord.core.word.api.crud.responses.dto.WordListItem
-import com.ord.core.word.models.word.WordEntity
 import com.ord.core.word.models.word.enums.WordExtraMark
 import com.ord.core.word.models.word.enums.WordType
+import com.ord.config.GamesConfig
 import com.ord.core.word.models.word_progress.WordProgressDTO
 import com.ord.core.word.repositories.WordOverviewCounts
 import com.ord.core.word.repositories.WordRepositoryCustomMethods
@@ -18,7 +17,6 @@ import com.ord.features.bank.dto.BankCompact
 import com.ord.features.bank_group.dto.BankGroupCompact
 import com.ord.shared.api.dto.responses.PaginatedDataResponse
 import com.ord.shared.api.dto.responses.PaginationData
-import com.ord.shared.domain.dto.CountingSummary
 import com.ord.shared.domain.enums.SortDirection
 import io.r2dbc.spi.Readable
 import org.springframework.data.r2dbc.core.R2dbcEntityTemplate
@@ -40,9 +38,7 @@ class WordRepositoryCustomMethodsImpl(
         val selectQuery = """
             SELECT
                 ${SingleWordResponse.fields.joinToString(", ") { "words.$it" }},
-                wp.points AS wp_points,
-                wp.completed_at AS wp_completed_at,
-                wp.first_completed_at AS wp_first_completed_at,
+                ${PROGRESS_COLUMNS},
                 ${BankCompact.fields.joinToString(", ") { "banks.$it AS bank_$it" }},
                 ${BankGroupCompact.fields.joinToString(", ") { "bank_groups.$it AS bank_group_$it" }}
             FROM words
@@ -63,7 +59,8 @@ class WordRepositoryCustomMethodsImpl(
     override fun findManyWords(
         userId: UUID,
         language: LanguageName,
-        completed: Boolean?,
+        mastered: Boolean?,
+        due: Boolean?,
         bookmarked: Boolean?,
         searchingPhrase: String?,
         banksIds: Set<UUID>?,
@@ -76,7 +73,8 @@ class WordRepositoryCustomMethodsImpl(
         perPage: Int,
     ): Mono<WordsPaginatedResult> {
         val whereClause = createQueryConditions(
-            completed,
+            mastered,
+            due,
             searchingPhrase,
             bookmarked,
             banksIds,
@@ -109,9 +107,7 @@ class WordRepositoryCustomMethodsImpl(
                 """
                 SELECT
                     ${WordListItem.fields.joinToString(", ") { "words.$it" }},
-                    wp.points AS wp_points,
-                    wp.completed_at AS wp_completed_at,
-                    wp.first_completed_at AS wp_first_completed_at,
+                    ${PROGRESS_COLUMNS},
                     ${BankCompact.fields.joinToString(", ") { "banks.$it AS bank_$it" }},
                     ${BankGroupCompact.fields.joinToString(", ") { "bank_groups.$it AS bank_group_$it" }}
                 FROM words
@@ -211,7 +207,9 @@ class WordRepositoryCustomMethodsImpl(
                 INNER JOIN word_progress wp ON wp.word_id = w.id AND wp.user_id = w.user_id
             WHERE w.language = :language
               AND w.user_id = :userId
-            ORDER BY wp.points ASC
+              AND wp.incorrect_count > 0
+            ORDER BY wp.incorrect_count::float / (wp.correct_count + wp.incorrect_count) DESC,
+                     wp.incorrect_count DESC
             LIMIT :limit
         """
 
@@ -236,20 +234,6 @@ class WordRepositoryCustomMethodsImpl(
             .bind("userId", userId)
             .bind("language", language.name)
             .bind("banksIds", banksIds.toTypedArray())
-            .map { row -> row.get("source_word", String::class.java)!! }
-            .all()
-    }
-
-    override fun findAllSourceWordsByUserIdAndLanguage(userId: UUID, language: LanguageName): Flux<String> {
-        val query = """
-            SELECT source_word
-            FROM words
-            WHERE user_id = :userId AND language = :language
-        """
-
-        return databaseClient.sql(query)
-            .bind("userId", userId)
-            .bind("language", language.name)
             .map { row -> row.get("source_word", String::class.java)!! }
             .all()
     }
@@ -292,34 +276,10 @@ class WordRepositoryCustomMethodsImpl(
             .all()
     }
 
-    override fun findAllWordByTheirOrigins(
-        origins: Set<String>,
-        language: LanguageName,
-        userId: UUID,
-    ): Flux<WordEntity> {
-        val selectQuery = """
-            SELECT w.id, w.type, w.source_word, w.translation, w.definition, w.extra_mark,
-                   w.language, w.is_bookmarked, w.user_id, w.bank_id,
-                   w.bank_group_id, w.created_at, w.updated_at
-            FROM words w
-                INNER JOIN word_progress wp ON wp.word_id = w.id AND wp.user_id = w.user_id
-            WHERE w.language = :language
-              AND w.source_word = ANY(:origins)
-              AND w.user_id = :userId
-        """
-
-        return databaseClient.sql(selectQuery)
-            .bind("language", language.name)
-            .bind("origins", origins.toTypedArray())
-            .bind("userId", userId)
-            .map { row -> mapWordEntity(row) }
-            .all()
-    }
-
     override fun getWordsForGame(
         userId: UUID,
         language: LanguageName,
-        completed: Boolean,
+        mastered: Boolean,
         banksIds: Set<UUID>?,
         bankGroupsIds: Set<UUID>?,
     ): Mono<Set<String>> {
@@ -327,11 +287,7 @@ class WordRepositoryCustomMethodsImpl(
             add("words.language = :language")
             add("words.user_id = :userId")
             add("wp.id IS NOT NULL")
-            if (completed) {
-                add("wp.completed_at IS NOT NULL")
-            } else {
-                add("(wp.completed_at IS NULL)")
-            }
+            add(masteredCondition(mastered))
             banksIds?.takeIf { it.isNotEmpty() }?.let { add("words.bank_id = ANY(:banksIds)") }
             bankGroupsIds?.takeIf { it.isNotEmpty() }?.let { add("words.bank_group_id = ANY(:bankGroupsIds)") }
         }.joinToString(" AND ")
@@ -364,17 +320,6 @@ class WordRepositoryCustomMethodsImpl(
             .map { it.toSet() }
     }
 
-    override fun countCreated(language: LanguageName, userId: UUID): Mono<CountingSummary> {
-        val query = """
-            SELECT * FROM count_words_by_field(
-                'created_at',
-                cast(:language as text),
-                :userId
-            )
-        """
-        return handleCountQuery(query, language, userId)
-    }
-
     override fun changeBankForSingleWord(wordId: UUID, bankId: UUID?, userId: UUID): Mono<Int> {
         val query = """
             UPDATE words
@@ -394,34 +339,17 @@ class WordRepositoryCustomMethodsImpl(
     }
 
     private fun mapProgress(row: Readable): WordProgressDTO? {
-        val pointsValue = row.get("wp_points") ?: return null
-        val points = when (pointsValue) {
-            is Int -> pointsValue
-            is Long -> pointsValue.toInt()
-            is Number -> pointsValue.toInt()
-            else -> return null
-        }
-        val completedAt = row.get("wp_completed_at", Instant::class.java)
-        val firstCompletedAt = row.get("wp_first_completed_at", Instant::class.java)
-        val isCompleted = points >= GamesConfig.WordPoints.COMPLETE_WORD_THRESHOLD
-        return WordProgressDTO(points, isCompleted, completedAt, firstCompletedAt)
-    }
-
-    private fun mapWordEntity(row: Readable): WordEntity {
-        return WordEntity(
-            id = row.get("id", UUID::class.java)!!,
-            type = WordType.valueOf(row.get("type", String::class.java)!!),
-            sourceWord = row.get("source_word", String::class.java)!!,
-            translation = row.get("translation", String::class.java)!!,
-            definition = row.get("definition", String::class.java),
-            extraMark = row.get("extra_mark", String::class.java)?.let { WordExtraMark.valueOf(it) },
-            language = LanguageName.valueOf(row.get("language", String::class.java)!!),
-            isBookmarked = row.get("is_bookmarked", Boolean::class.java)!!,
-            userId = row.get("user_id", UUID::class.java)!!,
-            bankId = row.get("bank_id", UUID::class.java),
-            bankGroupId = row.get("bank_group_id", UUID::class.java),
-            createdAt = row.get("created_at", Instant::class.java)!!,
-            updatedAt = row.get("updated_at", Instant::class.java)!!,
+        val masteryLevel = row.get("wp_mastery_level", Int::class.javaObjectType) ?: return null
+        val nextReviewAt = row.get("wp_next_review_at", Instant::class.java)!!
+        return WordProgressDTO(
+            masteryLevel = masteryLevel,
+            isMastered = masteryLevel >= GamesConfig.WordMastery.MAX_LEVEL,
+            isDue = !nextReviewAt.isAfter(Instant.now()),
+            correctCount = row.get("wp_correct_count", Int::class.javaObjectType)!!,
+            incorrectCount = row.get("wp_incorrect_count", Int::class.javaObjectType)!!,
+            lastReviewedAt = row.get("wp_last_reviewed_at", Instant::class.java),
+            nextReviewAt = nextReviewAt,
+            masteredAt = row.get("wp_mastered_at", Instant::class.java),
         )
     }
 
@@ -458,21 +386,6 @@ class WordRepositoryCustomMethodsImpl(
         )
     }
 
-    private fun handleCountQuery(query: String, language: LanguageName, userId: UUID): Mono<CountingSummary> {
-        return databaseClient.sql(query)
-            .bind("language", language.name)
-            .bind("userId", userId)
-            .fetch()
-            .one()
-            .map { row ->
-                CountingSummary(
-                    today = (row["today"] as? Number)?.toInt() ?: 0,
-                    week = (row["week"] as? Number)?.toInt() ?: 0,
-                    month = (row["month"] as? Number)?.toInt() ?: 0,
-                )
-            }
-    }
-
     private fun handleChangeBankQuery(
         query: String,
         userId: UUID,
@@ -502,11 +415,22 @@ class WordRepositoryCustomMethodsImpl(
                 SortDirection.ASC -> "ORDER BY words.source_word ASC"
                 SortDirection.DESC -> "ORDER BY words.source_word DESC"
             }
+
+            GetAllWordsSortOptions.NEXT_REVIEW_AT -> when (sortDirection) {
+                SortDirection.ASC -> "ORDER BY wp.next_review_at ASC"
+                SortDirection.DESC -> "ORDER BY wp.next_review_at DESC"
+            }
         }
     }
 
+    private fun masteredCondition(mastered: Boolean): String {
+        val maxLevel = GamesConfig.WordMastery.MAX_LEVEL
+        return if (mastered) "wp.mastery_level >= $maxLevel" else "wp.mastery_level < $maxLevel"
+    }
+
     private fun createQueryConditions(
-        completed: Boolean?,
+        mastered: Boolean?,
+        due: Boolean?,
         searchingPhrase: String?,
         bookmarked: Boolean?,
         banksIds: Set<UUID>?,
@@ -518,9 +442,8 @@ class WordRepositoryCustomMethodsImpl(
             add("words.user_id = :userId")
             add("words.language = :language")
             add("wp.id IS NOT NULL")
-            completed?.let {
-                if (it) add("wp.completed_at IS NOT NULL") else add("wp.completed_at IS NULL")
-            }
+            mastered?.let { add(masteredCondition(it)) }
+            due?.let { add(if (it) "wp.next_review_at <= now()" else "wp.next_review_at > now()") }
             searchingPhrase?.let { add("words.source_word ILIKE :searchingPhrase") }
             bookmarked?.let { add("words.is_bookmarked = :bookmarked") }
             banksIds?.takeIf { it.isNotEmpty() }?.let { add("words.bank_id = ANY(:banksIds)") }
@@ -553,5 +476,16 @@ class WordRepositoryCustomMethodsImpl(
             banksIds?.takeIf { it.isNotEmpty() }?.let { put("banksIds", it.toTypedArray()) }
             bankGroupsIds?.takeIf { it.isNotEmpty() }?.let { put("bankGroupsIds", it.toTypedArray()) }
         }
+    }
+
+    private companion object {
+        val PROGRESS_COLUMNS = """
+            wp.mastery_level AS wp_mastery_level,
+            wp.correct_count AS wp_correct_count,
+            wp.incorrect_count AS wp_incorrect_count,
+            wp.last_reviewed_at AS wp_last_reviewed_at,
+            wp.next_review_at AS wp_next_review_at,
+            wp.mastered_at AS wp_mastered_at
+        """.trimIndent()
     }
 }

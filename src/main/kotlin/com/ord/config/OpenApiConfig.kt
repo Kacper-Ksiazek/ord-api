@@ -154,8 +154,8 @@ class OpenApiConfig(
                         .name("5. Utility: Health Check")
                         .description("Application health and status monitoring"),
                     Tag()
-                        .name("6. Home")
-                        .description("Landing summary for the selected learning language")
+                        .name("6. Progress")
+                        .description("XP, streak, word mastery, daily and weekly goals, and the activity feed")
                 )
             )
     }

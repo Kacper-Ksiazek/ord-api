@@ -72,41 +72,43 @@ class WordsTypingGameFacade(
                 ongoingGameMapper.toWordsTypingDTO(entity)
             }
             .flatMap { game ->
-                gameReviewService
-                    .reviewUserAnswersAndUpdateDBPoints(
-                        userId = userId,
-                        language = game.language,
-                        difficulty = game.difficulty,
-                        expectedAnswers = game.properAnswers,
-                        userAnswers = body.answers
-                    )
-                    .map { reviewedQuestions ->
-                        val score = reviewedQuestions.calculatedWeightedModuleScore(
-                            gameMaxScore = GamesConfig.GameScoring.MaxScore.WORDS_TYPING,
-                            moduleWeight = Percentage(100.0)
+                ongoingGameService.claimAndRun(game) {
+                    gameReviewService
+                        .reviewUserAnswersAndUpdateDBPoints(
+                            userId = userId,
+                            language = game.language,
+                            difficulty = game.difficulty,
+                            expectedAnswers = game.properAnswers,
+                            userAnswers = body.answers
                         )
-
-                        Pair(game, reviewedQuestions) to score
-                    }
-                    .flatMap { (gameData, score) ->
-                        val (game, reviewedQuestions) = gameData
-
-                        ongoingGameService
-                            .completeGame(
-                                ongoingGame = game,
-                                score = score,
-                                duration = body.duration
+                        .map { reviewedQuestions ->
+                            val score = reviewedQuestions.calculatedWeightedModuleScore(
+                                gameMaxScore = GamesConfig.GameScoring.MaxScore.WORDS_TYPING,
+                                moduleWeight = Percentage(100.0)
                             )
-                            .then(Mono.fromCallable {
-                                ResponseEntity.ok(
-                                    FinishedWordsTypingGameResponse(
-                                        score = score,
-                                        maxScore = GamesConfig.GameScoring.MaxScore.WORDS_TYPING,
-                                        reviewedAnswers = reviewedQuestions
-                                    )
+
+                            Pair(game, reviewedQuestions) to score
+                        }
+                        .flatMap { (gameData, score) ->
+                            val (game, reviewedQuestions) = gameData
+
+                            ongoingGameService
+                                .completeGame(
+                                    ongoingGame = game,
+                                    score = score,
+                                    duration = body.duration
                                 )
-                            })
-                    }
+                                .then(Mono.fromCallable {
+                                    ResponseEntity.ok(
+                                        FinishedWordsTypingGameResponse(
+                                            score = score,
+                                            maxScore = GamesConfig.GameScoring.MaxScore.WORDS_TYPING,
+                                            reviewedAnswers = reviewedQuestions
+                                        )
+                                    )
+                                })
+                        }
+                }
             }
     }
 }

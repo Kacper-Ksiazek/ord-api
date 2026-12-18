@@ -54,7 +54,6 @@ fun loadWordsFromResourceFile(
             wordProgressFactory.mockEntity(
                 wordId = word.id!!,
                 userId = userId,
-                points = row.progressPoints,
             )
         }
 

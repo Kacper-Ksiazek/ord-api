@@ -29,7 +29,7 @@ src/main/kotlin/com/ord/
 │   ├── word/                      # Word management
 │   ├── bank/                      # Word banks
 │   ├── bank_group/                # Bank groups
-│   ├── user_activity_log/         # Activity tracking with points
+│   ├── progress/                  # XP, streak, goals, activity feed
 │   └── ai_explainer/              # AI explanations
 ├── exceptions/                    # Custom exceptions (REST/NotFoundException, etc.)
 └── shared/                        # Shared base models, repositories, mappers, services
@@ -240,6 +240,15 @@ class ConversationAPIClient(webClient: WebTestClient) : APITestClient(webClient)
 
 ---
 
-## User Activity Log (Separate Feature)
+## Progress (Separate Feature)
 
-`src/main/kotlin/com/ord/features/user_activity_log/` — tracks user actions with point values. `UserActivityType` enum covers game completions, word activities, and frequency tracking. No conversation-specific activity types exist yet.
+`src/main/kotlin/com/ord/features/progress/` — the XP system behind the landing page.
+
+- **`activity_events`** is an append-only XP ledger. `UNIQUE (kind, source_id)` makes every reward idempotent
+  (a finished game, a mastered word and an unlocked goal each pay once). `ActivityEventKind`: `GAME_COMPLETED`,
+  `WORD_ADDED` (0 XP), `WORD_MASTERED`, `ACHIEVEMENT_UNLOCKED`.
+- **`user_achievements`** stores unlocked daily/weekly goals (`AchievementDefinition`). `period_key`
+  (`2026-11-28`, `2026-W48`) is cut in the user's time zone (`users.timezone`, set via `PUT /users/me/timezone`).
+- Word mastery (Leitner levels 0-5) lives in `word_progress`; the pure rules are `applyReview` in `core/word/models/word_progress`.
+- XP values and the level curve are in `ProgressConfig`.
+- Endpoints: `GET /api/v1/progress/overview`, `GET /api/v1/progress/events`.

@@ -96,13 +96,13 @@ class WordSeeder(
     fun seedProgress(
         wordId: UUID,
         userId: UUID,
-        points: Int = 0,
+        masteryLevel: Int = 0,
     ): WordProgressEntity {
         return wordProgressRepository.save(
             wordProgressFactory.mockEntity(
                 wordId = wordId,
                 userId = userId,
-                points = points,
+                masteryLevel = masteryLevel,
             ),
         ).block()!!
     }

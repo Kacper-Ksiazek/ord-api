@@ -13,7 +13,6 @@ data class WordDBExportedRow(
     val translation: String,
     val definition: String,
     val isBookmarked: Boolean = false,
-    val points: Int = 0,
     val language: LanguageName,
 ) {
     fun convertIntoWordEntity(userId: UUID): WordEntity {
@@ -28,6 +27,4 @@ data class WordDBExportedRow(
             userId = userId,
         )
     }
-
-    val progressPoints: Int get() = points
 }

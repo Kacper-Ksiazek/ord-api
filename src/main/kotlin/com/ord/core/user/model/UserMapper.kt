@@ -11,6 +11,7 @@ fun UserEntity.toDTO(): UserDTO = UserDTO(
     nativeLanguage = nativeLanguage,
     selectedLearningLanguage = selectedLearningLanguage,
     isAccountInitialized = isAccountInitialized,
+    timezone = timezone,
 
     createdAt = createdAt,
     updatedAt = updatedAt
@@ -26,6 +27,7 @@ class UserMapper : BidirectionalEntityMapper<UserEntity, UserDTO> {
             email = dto.email,
             nativeLanguage = dto.nativeLanguage,
             selectedLearningLanguage = dto.selectedLearningLanguage,
+            timezone = dto.timezone,
 
             createdAt = dto.createdAt,
             updatedAt = dto.updatedAt

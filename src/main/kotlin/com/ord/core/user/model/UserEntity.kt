@@ -30,6 +30,9 @@ data class UserEntity(
     @Column("is_account_initialized")
     var isAccountInitialized: Boolean = false,
 
+    @Column("timezone")
+    var timezone: String = "UTC",
+
     @Column("created_at")
     var createdAt: Instant = Instant.now(),
 

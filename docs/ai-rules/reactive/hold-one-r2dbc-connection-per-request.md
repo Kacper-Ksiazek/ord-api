@@ -5,31 +5,27 @@ Inside one HTTP request, run repository queries one after another so the request
 ## Good
 
 ```kotlin
-homeRepository.loadOverviews(userId, language, window)
-    .flatMap { snapshot ->
-        homeRepository.loadRecentWords(userId, language, limit).collectList()
-            .flatMap { words ->
-                homeRepository.loadRecentConversations(userId, language, limit).collectList()
-                    .map { conversations ->
-                        snapshot.toHomeResponse(window).copy(
-                            recentContent = HomeRecentContent(words, conversations),
-                        )
-                    }
+progressRepository.loadXpTotals(userId, language, today)
+    .flatMap { xpTotals ->
+        progressRepository.loadXpPerDay(userId, language).collectList()
+            .flatMap { xpPerDay ->
+                progressRepository.loadMastery(userId, language, endOfToday)
+                    .map { mastery -> toOverview(xpTotals, xpPerDay, mastery) }
             }
     }
 ```
 
-`GET /api/v1/home/activity` is a second request with its own single query.
+`GET /api/v1/progress/events` is a second request with its own queries.
 
 ## Bad
 
 ```kotlin
 Mono.zip(
-    homeRepository.loadOverviews(...),
-    homeRepository.loadRecentWords(...).collectList(),
-    homeRepository.loadRecentConversations(...).collectList(),
-    homeRepository.loadActivityDays(...).collectList(),
+    progressRepository.loadXpTotals(...),
+    progressRepository.loadXpPerDay(...).collectList(),
+    progressRepository.loadMastery(...),
+    progressRepository.countEvents(...),
 )
 ```
 
-One landing request checks out four connections. The default pool has ten.
+One overview request checks out four connections. The default pool has ten.

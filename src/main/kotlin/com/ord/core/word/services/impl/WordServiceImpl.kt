@@ -19,13 +19,11 @@ import com.ord.core.word.services.WordProgressService
 import com.ord.core.word.services.WordService
 import com.ord.exceptions.REST.ConflictException
 import com.ord.exceptions.REST.NotFoundException
-import com.ord.features.user_activity_log.model.UserActivityLogEntity
-import com.ord.features.user_activity_log.model.enums.UserActivityType
-import com.ord.features.user_activity_log.service.UserActivityLogService
-import com.ord.shared.domain.dto.CountingSummary
+import com.ord.features.progress.service.ProgressService
 import com.ord.shared.domain.enums.SortDirection
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Service
+import org.springframework.transaction.reactive.TransactionalOperator
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import java.util.*
@@ -35,7 +33,8 @@ class WordServiceImpl(
     private val wordRepository: WordRepository,
     private val wordMapper: WordMapper,
     private val wordProgressService: WordProgressService,
-    private val userActivityLogService: UserActivityLogService,
+    private val progressService: ProgressService,
+    private val transactionalOperator: TransactionalOperator,
 ) : WordService {
     override val repository: WordRepository = wordRepository
 
@@ -81,15 +80,16 @@ class WordServiceImpl(
     override fun getWordsForGame(
         userId: UUID,
         language: LanguageName,
-        completed: Boolean,
+        mastered: Boolean,
         banksIds: Set<UUID>?,
         bankGroupsIds: Set<UUID>?,
     ): Mono<Set<String>> {
-        return repository.getWordsForGame(userId, language, completed, banksIds, bankGroupsIds)
+        return repository.getWordsForGame(userId, language, mastered, banksIds, bankGroupsIds)
     }
 
     override fun findManyWords(
-        completed: Boolean?,
+        mastered: Boolean?,
+        due: Boolean?,
         searchingPhrase: String?,
         bookmarked: Boolean?,
         banksIds: Set<UUID>?,
@@ -106,7 +106,8 @@ class WordServiceImpl(
         return repository.findManyWords(
             userId = userId,
             language = language,
-            completed = completed,
+            mastered = mastered,
+            due = due,
             bookmarked = bookmarked,
             wordTypes = wordTypes,
             wordExtraMarks = wordExtraMarks,
@@ -153,40 +154,21 @@ class WordServiceImpl(
             "Words with learning progress require definition"
         }
 
-        val language = word.language
         return save(word)
             .flatMap { saved ->
                 wordProgressService.createInitialProgress(saved.id!!, userId)
                     .map { progress -> wordMapper.toDTO(saved, WordProgressDTO.fromEntity(progress)) }
             }
-            .flatMap { dto ->
-                countCreated(language, userId).map { countingSummary ->
-                    val logs = mutableSetOf<UserActivityLogEntity>()
-                    if (countingSummary.today >= 10) {
-                        logs.add(
-                            UserActivityLogEntity(
-                                type = UserActivityType.WORDS_ADDED_IN_ONE_DAY_10,
-                                language = language,
-                                userId = userId,
-                            )
-                        )
-                    }
-                    if (countingSummary.week >= 50) {
-                        logs.add(
-                            UserActivityLogEntity(
-                                type = UserActivityType.WORDS_ADDED_IN_ONE_WEEK_50,
-                                language = language,
-                                userId = userId,
-                            )
-                        )
-                    }
-                    dto to logs
-                }
-            }
-            .flatMap { (dto, logs) ->
-                if (logs.isEmpty()) Mono.just(dto)
-                else userActivityLogService.logMany(logs).then(Mono.just(dto))
-            }
+            .flatMap { dto -> progressService
+                    .recordWordAdded(
+                        wordId = dto.id,
+                        userId = userId,
+                        language = dto.language,
+                        sourceWord = dto.sourceWord,
+                    )
+                    .thenReturn(dto) }
+            // Word, its progress and the XP event commit together: a failed event must not leave a word behind.
+            .`as`(transactionalOperator::transactional)
             .onErrorMap(DataIntegrityViolationException::class.java) {
                 ConflictException("Word already exists for this user, language, type and source word")
             }
@@ -200,8 +182,4 @@ class WordServiceImpl(
 
     override fun countOverview(userId: UUID, language: LanguageName?): Mono<WordOverviewCounts> =
         repository.countOverview(userId, language)
-
-    override fun countCreated(language: LanguageName, userId: UUID): Mono<CountingSummary> {
-        return repository.countCreated(language, userId)
-    }
 }

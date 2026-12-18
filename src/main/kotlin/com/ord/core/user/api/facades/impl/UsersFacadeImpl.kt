@@ -5,13 +5,17 @@ import com.ord.core.langugae_proficiency.service.LanguageProficiencyService
 import com.ord.core.security.UserRepository
 import com.ord.core.user.api.facades.UsersFacade
 import com.ord.core.user.api.requests.InitUserAccountRequest
+import com.ord.core.user.api.requests.UpdateTimezoneRequest
 import com.ord.core.user.api.responses.MeResponse
 import com.ord.core.user.model.UserDTO
+import com.ord.exceptions.REST.BadRequestException
 import com.ord.exceptions.REST.NotFoundException
 import org.springframework.http.ResponseEntity
 import org.springframework.stereotype.Component
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
+import java.time.DateTimeException
+import java.time.ZoneId
 import java.util.UUID
 
 @Component
@@ -26,6 +30,35 @@ class UsersFacadeImpl(
             .findAll(user.id)
             .collectMap({ it.language }, { it.level })
             .map { languages ->
+                MeResponse(
+                    name = user.name,
+                    email = user.email,
+                    nativeLanguage = user.nativeLanguage,
+                    isAccountInitialized = user.isAccountInitialized,
+                    selectedLearningLanguage = user.selectedLearningLanguage
+                )
+            }
+            .map { ResponseEntity.ok(it) }
+    }
+
+    override fun updateTimezone(
+        userId: UUID,
+        body: UpdateTimezoneRequest,
+    ): Mono<ResponseEntity<MeResponse>> {
+        val timezone = try {
+            ZoneId.of(body.timezone).id
+        } catch (_: DateTimeException) {
+            return Mono.error(BadRequestException("Unknown time zone: ${body.timezone}"))
+        }
+
+        return userRepository
+            .findById(userId)
+            .switchIfEmpty(Mono.error(NotFoundException("User not found")))
+            .flatMap { user ->
+                user.timezone = timezone
+                userRepository.save(user)
+            }
+            .map { user ->
                 MeResponse(
                     name = user.name,
                     email = user.email,

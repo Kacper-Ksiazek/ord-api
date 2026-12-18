@@ -11,7 +11,6 @@ import com.ord.core.word.models.word.enums.WordExtraMark
 import com.ord.core.word.models.word.enums.WordType
 import com.ord.core.word.repositories.WordOverviewCounts
 import com.ord.core.word.repositories.WordsPaginatedResult
-import com.ord.shared.domain.dto.CountingSummary
 import com.ord.shared.domain.enums.SortDirection
 import com.ord.shared.services.UserResourceService
 import reactor.core.publisher.Flux
@@ -31,12 +30,13 @@ interface WordService : UserResourceService<WordEntity> {
     fun getWordsForGame(
         userId: UUID,
         language: LanguageName,
-        completed: Boolean,
+        mastered: Boolean,
         banksIds: Set<UUID>? = null,
         bankGroupsIds: Set<UUID>? = null,
     ): Mono<Set<String>>
     fun findManyWords(
-        completed: Boolean? = null,
+        mastered: Boolean? = null,
+        due: Boolean? = null,
         searchingPhrase: String? = null,
         bookmarked: Boolean? = null,
         banksIds: Set<UUID>? = null,
@@ -66,6 +66,4 @@ interface WordService : UserResourceService<WordEntity> {
     fun saveNewActiveWord(word: WordEntity, userId: UUID): Mono<WordDTO>
 
     fun countOverview(userId: UUID, language: LanguageName? = null): Mono<WordOverviewCounts>
-
-    fun countCreated(language: LanguageName, userId: UUID): Mono<CountingSummary>
 }

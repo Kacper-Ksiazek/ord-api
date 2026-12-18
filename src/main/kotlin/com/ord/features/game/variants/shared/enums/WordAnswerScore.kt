@@ -1,6 +1,5 @@
 package com.ord.features.game.variants.shared.enums
 
-import com.ord.config.GamesConfig
 import com.ord.features.game.model.ongoing_game.enums.GameDifficulty
 import com.ord.features.game.model.ongoing_game.extensions.getNumberOfAllowedMistakes
 import com.ord.shared.annotations.ExportToOpenAPI
@@ -14,11 +13,10 @@ import jakarta.validation.constraints.Min
 @ExportToOpenAPI
 enum class WordAnswerScore(
     val wage: Double,
-    val dbPoints: Int
 ) {
-    CORRECT(wage = 1.0, dbPoints = GamesConfig.WordPoints.DatabaseValues.CORRECT_ANSWER),
-    HALF_CORRECT(wage = 0.5, dbPoints = GamesConfig.WordPoints.DatabaseValues.HALF_CORRECT_ANSWER),
-    INCORRECT(wage = 0.0, dbPoints = GamesConfig.WordPoints.DatabaseValues.INCORRECT_ANSWER);
+    CORRECT(wage = 1.0),
+    HALF_CORRECT(wage = 0.5),
+    INCORRECT(wage = 0.0);
 
     companion object {
         /**

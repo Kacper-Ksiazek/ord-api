@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/users/me/timezone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update time zone
+         * @description Stores the user's IANA time zone. Streaks, daily goals and weekly goals cut days in this zone, so the client should send the browser's time zone.
+         */
+        put: operations["updateTimezone"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/words/": {
         parameters: {
             query?: never;
@@ -122,6 +142,26 @@ export interface paths {
          * @description Retrieve paginated list of words with filtering by language, bank, type, and search query
          */
         post: operations["searchWords"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/words/defined": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look up words the user already has defined
+         * @description Accepts source words and returns the subset already stored for this user in the given language, with a non-blank definition
+         */
+        post: operations["lookupDefinedWords"];
         delete?: never;
         options?: never;
         head?: never;
@@ -616,6 +656,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai-explainer/explain-phrase/suggest-actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest refine actions for an explanation
+         * @description Classify what the learner asked about (a word or phrase vs a grammar topic or concept) and return the refine actions that fit it, most useful first. When an explanationId is given, the detected kind is saved. These requests are not recorded in AI usage.
+         */
+        post: operations["suggestActions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-explainer/explain-phrase/follow-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Follow up on a phrase explanation
+         * @description Stream a follow-up explanation based on a previous explanation and a predefined action (simpler wording, more examples, or similar expressions).
+         */
+        post: operations["followUpExplainPhrase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-explainer/explain-phrase/enhance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enhance what the learner typed
+         * @description Rewrite what the learner typed into the explain input into a clearer, more specific request (fixing typos and vague wording) before it is sent. The learner reviews the result; nothing is explained yet.
+         */
+        post: operations["enhancePrompt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai-explainer/explain-phrase": {
         parameters: {
             query?: never;
@@ -630,6 +730,26 @@ export interface paths {
          * @description Stream a clear, educational explanation of a word or phrase in plain text, including translation, definition, examples, and usage notes tailored to the user's proficiency level.
          */
         post: operations["explainPhrase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-explainer/autocomplete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Autocomplete the explain input
+         * @description Return a short AI-predicted continuation of what the learner has typed into the explain input (tab completion). The completion contains only the text to append. These requests are not recorded in AI usage.
+         */
+        post: operations["autocompletePhrase"];
         delete?: never;
         options?: never;
         head?: never;
@@ -724,6 +844,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/progress/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get progress overview
+         * @description XP and level, streak, word mastery distribution and current daily/weekly goals for the user's selected learning language. Days are cut in the user's time zone. When no language is selected, everything is zero.
+         */
+        get: operations["getProgressOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/progress/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get activity feed
+         * @description Paginated feed of XP events (completed games, mastered words, unlocked goals, added words), newest first, for the user's selected learning language. Words added on the same day are grouped into one item. `perPage` is capped at 100.
+         */
+        get: operations["getProgressEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health-check": {
         parameters: {
             query?: never;
@@ -733,7 +893,7 @@ export interface paths {
         };
         /**
          * Check application health
-         * @description Returns the health status of the application and database connection. In the e2e profile, ai and tts are reported as STUB (fixture-based clients, no external API calls). No authentication required.
+         * @description Returns the health status of the application, database connection, and active Spring profile. In the e2e profile, ai and tts are reported as STUB (fixture-based clients, no external API calls). No authentication required.
          */
         get: operations["healthCheck"];
         put?: never;
@@ -808,6 +968,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai-explainer/explanations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a saved explanation
+         * @description Return one saved explanation of the authenticated user, with the follow-ups applied to it.
+         */
+        get: operations["getExplanation"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a saved explanation
+         * @description Delete an explanation saved automatically after an explain stream finished. Idempotent: succeeds even when the explanation does not exist or belongs to another user.
+         */
+        delete: operations["deleteExplanation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-explainer/explanations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List saved explanations
+         * @description Return the authenticated user's 20 most recent saved explanations, newest first, including the follow-ups applied to each.
+         */
+        get: operations["getExplanations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/language-proficiencies/{language}": {
         parameters: {
             query?: never;
@@ -861,6 +1065,29 @@ export interface components {
         FieldError: {
             field?: string;
             errorMessage?: string;
+        };
+        /** @description Time zone used to cut days for streaks and goals */
+        UpdateTimezoneRequest: {
+            /**
+             * @description IANA time zone id
+             * @example Europe/Warsaw
+             */
+            timezone: string;
+        };
+        MeResponse: {
+            name?: string;
+            email?: string;
+            /**
+             * @description Supported languages in the platform
+             * @enum {string|null}
+             */
+            nativeLanguage?: "POLISH" | "ENGLISH" | "GERMAN" | "FRENCH" | "SPANISH" | "ITALIAN" | "NORWEGIAN" | "RUSSIAN" | "SLOVENIAN" | null;
+            /**
+             * @description Supported languages in the platform
+             * @enum {string|null}
+             */
+            selectedLearningLanguage?: "POLISH" | "ENGLISH" | "GERMAN" | "FRENCH" | "SPANISH" | "ITALIAN" | "NORWEGIAN" | "RUSSIAN" | "SLOVENIAN" | null;
+            accountInitialized?: boolean;
         };
         CreateBankRequest: {
             name: string;
@@ -953,25 +1180,43 @@ export interface components {
             updatedAt?: string;
             bookmarked?: boolean;
         };
-        /** @description Learning progress for an active word */
+        /** @description Spaced repetition progress of an active word */
         WordProgressDTO: {
             /**
              * Format: int32
-             * @description Accumulated mastery points from games
-             * @example 3
+             * @description Mastery level, 0 (new) to 5 (mastered)
+             * @example 2
              */
-            points?: number;
+            masteryLevel?: number;
+            /**
+             * Format: int32
+             * @description Number of correct answers
+             * @example 4
+             */
+            correctCount?: number;
+            /**
+             * Format: int32
+             * @description Number of incorrect answers
+             * @example 2
+             */
+            incorrectCount?: number;
             /**
              * Format: date-time
-             * @description Timestamp of the current completion state
+             * @description Timestamp of the last review
              */
-            completedAt?: string | null;
+            lastReviewedAt?: string | null;
             /**
              * Format: date-time
-             * @description Timestamp of the first time the word was completed
+             * @description Timestamp when the word becomes due for review
              */
-            firstCompletedAt?: string | null;
-            completed?: boolean;
+            nextReviewAt?: string;
+            /**
+             * Format: date-time
+             * @description Timestamp when the word reached the top mastery level
+             */
+            masteredAt?: string | null;
+            mastered?: boolean;
+            due?: boolean;
         };
         CreateWordDetailsRequest: {
             useCases?: string[];
@@ -1064,13 +1309,14 @@ export interface components {
             wordExtraMark?: "OFFENSIVE" | "SLANG" | "FORMAL" | "INFORMAL" | "SCIENTIFIC" | "TECHNICAL" | "LEGAL" | "MEDICAL" | "COLLOQUIAL" | "POETIC" | null;
             wordExtraMarks?: ("OFFENSIVE" | "SLANG" | "FORMAL" | "INFORMAL" | "SCIENTIFIC" | "TECHNICAL" | "LEGAL" | "MEDICAL" | "COLLOQUIAL" | "POETIC")[] | null;
             bookmarked?: boolean | null;
-            completed?: boolean | null;
+            mastered?: boolean | null;
+            due?: boolean | null;
             banksIds?: string[] | null;
             bankGroupsIds?: string[] | null;
             /** @enum {string|null} */
             sortDirection?: "ASC" | "DESC" | null;
             /** @enum {string|null} */
-            sortBy?: "CREATED_AT" | "SOURCE_WORD" | null;
+            sortBy?: "CREATED_AT" | "SOURCE_WORD" | "NEXT_REVIEW_AT" | null;
         };
         BankCompact: {
             name?: string;
@@ -1144,6 +1390,25 @@ export interface components {
         WordsPaginatedDataResponse: {
             pagination?: components["schemas"]["PaginationData"];
             data?: components["schemas"]["WordListItem"][];
+        };
+        /** @description Look up which of the given words the authenticated user already has defined */
+        LookupDefinedWordsRequest: {
+            /**
+             * @description Supported languages in the platform
+             * @enum {string}
+             */
+            language: "POLISH" | "ENGLISH" | "GERMAN" | "FRENCH" | "SPANISH" | "ITALIAN" | "NORWEGIAN" | "RUSSIAN" | "SLOVENIAN";
+            sourceWords: string[];
+        };
+        /** @description A vocabulary word the user already has defined */
+        DefinedWordResponse: {
+            /** Format: uuid */
+            id?: string;
+            sourceWord?: string;
+        };
+        /** @description Words from the lookup that the user already has defined */
+        LookupDefinedWordsResponse: {
+            words?: components["schemas"]["DefinedWordResponse"][];
         };
         ChangeBankForMultipleWordsRequest: {
             /** Format: uuid */
@@ -1325,6 +1590,11 @@ export interface components {
              * @enum {string|null}
              */
             selectedLearningLanguage?: "POLISH" | "ENGLISH" | "GERMAN" | "FRENCH" | "SPANISH" | "ITALIAN" | "NORWEGIAN" | "RUSSIAN" | "SLOVENIAN" | null;
+            /**
+             * @description IANA time zone used to cut days for streaks and goals
+             * @example Europe/Warsaw
+             */
+            timezone?: string;
             /**
              * Format: date-time
              * @description Timestamp when the user account was created
@@ -1687,12 +1957,12 @@ export interface components {
             updatedAt?: string;
         };
         ConversationMessageDTO: {
+            /** Format: int32 */
+            messageOrder?: number;
             /** @enum {string} */
             sender?: "USER" | "AI";
             /** Format: date-time */
             createdAt?: string;
-            /** Format: int32 */
-            messageOrder?: number;
             /** Format: uuid */
             id?: string;
             content?: string;
@@ -1855,6 +2125,87 @@ export interface components {
              */
             locale?: "en" | "pl" | "de" | null;
         };
+        /** @description Request to suggest refine actions for a finished explanation */
+        ExplainPhraseSuggestActionsRequest: {
+            /**
+             * @description What the learner typed
+             * @example hund
+             */
+            phrase: string;
+            /**
+             * @description Language of the word/phrase
+             * @example NORWEGIAN
+             * @enum {string}
+             */
+            language: "POLISH" | "ENGLISH" | "GERMAN" | "FRENCH" | "SPANISH" | "ITALIAN" | "NORWEGIAN" | "RUSSIAN" | "SLOVENIAN";
+            /** @description The explanation text shown to the learner */
+            explanation: string;
+            /**
+             * Format: uuid
+             * @description Id the explanation is stored under; when set, the detected kind is saved on it
+             */
+            explanationId?: string | null;
+        };
+        /** @description What the learner asked about and which refine actions fit it */
+        ExplainPhraseSuggestActionsResponse: {
+            /**
+             * @description What the learner asked the explainer about; decides which refine actions make sense
+             * @enum {string}
+             */
+            kind?: "WORD_OR_PHRASE" | "GRAMMAR_OR_CONCEPT";
+            /** @description Every action that fits the kind, most useful first; the UI shows the first few not yet used */
+            actions?: ("SIMPLER" | "MORE_EXAMPLES" | "SIMILAR_EXPRESSIONS" | "COMMON_MISTAKES" | "IN_MY_LANGUAGE" | "USED_WITH")[];
+            /** @description One emoji representing the topic; null when the model returned none */
+            emoji?: string | null;
+        };
+        /** @description Request to follow up on a previous AI explanation of a word or phrase */
+        ExplainPhraseFollowUpRequest: {
+            /**
+             * @description The word or phrase being explained
+             * @example hund
+             */
+            phrase: string;
+            /**
+             * @description Language of the word/phrase
+             * @example NORWEGIAN
+             * @enum {string}
+             */
+            language: "POLISH" | "ENGLISH" | "GERMAN" | "FRENCH" | "SPANISH" | "ITALIAN" | "NORWEGIAN" | "RUSSIAN" | "SLOVENIAN";
+            /** @description The explanation text already shown to the learner */
+            previousExplanation: string;
+            /**
+             * @description Follow-up action to apply
+             * @enum {string}
+             */
+            action: "SIMPLER" | "MORE_EXAMPLES" | "SIMILAR_EXPRESSIONS" | "COMMON_MISTAKES" | "IN_MY_LANGUAGE" | "USED_WITH";
+            /** @description Optional context where the phrase is used */
+            context?: string | null;
+            /**
+             * Format: uuid
+             * @description Client-generated id under which the finished explanation is stored (and later deleted by). Nothing is stored when omitted.
+             * @example 650e8400-e29b-41d4-a716-446655440000
+             */
+            explanationId?: string | null;
+        };
+        /** @description What the learner typed into the explain input, to be rewritten into a clearer request */
+        ExplainPhraseEnhanceRequest: {
+            /**
+             * @description What the learner has typed so far
+             * @example tell me more about a word contraction
+             */
+            prompt: string;
+            /**
+             * @description Language the learner is asking about
+             * @example ENGLISH
+             * @enum {string}
+             */
+            language: "POLISH" | "ENGLISH" | "GERMAN" | "FRENCH" | "SPANISH" | "ITALIAN" | "NORWEGIAN" | "RUSSIAN" | "SLOVENIAN";
+        };
+        /** @description The learner's request rewritten to be clearer */
+        ExplainPhraseEnhanceResponse: {
+            /** @description Improved request, at most 255 characters */
+            prompt?: string;
+        };
         /** @description Request to get an AI-powered explanation of a word or phrase */
         ExplainPhraseRequest: {
             /**
@@ -1878,6 +2229,34 @@ export interface components {
              * @example Please focus on how this is used in everyday conversation
              */
             customInstruction?: string | null;
+            /**
+             * Format: uuid
+             * @description Client-generated id under which the finished explanation is stored (and later deleted by). Nothing is stored when omitted.
+             * @example 650e8400-e29b-41d4-a716-446655440000
+             */
+            explanationId?: string | null;
+        };
+        /** @description Partial text typed into the explain input, to be completed by AI (tab completion) */
+        ExplainPhraseAutocompleteRequest: {
+            /**
+             * @description What the learner has typed so far
+             * @example break the
+             */
+            prefix: string;
+            /**
+             * @description Language the learner is asking about
+             * @example ENGLISH
+             * @enum {string}
+             */
+            language: "POLISH" | "ENGLISH" | "GERMAN" | "FRENCH" | "SPANISH" | "ITALIAN" | "NORWEGIAN" | "RUSSIAN" | "SLOVENIAN";
+        };
+        /** @description Suggested continuation of the explain input */
+        ExplainPhraseAutocompleteResponse: {
+            /**
+             * @description Text to append after the prefix exactly as returned (may start with a space). Empty when there is no suggestion.
+             * @example ice
+             */
+            completion: string;
         };
         JsonNullableSetExampleSentence: {
             undefined?: boolean;
@@ -2002,6 +2381,165 @@ export interface components {
              */
             bookmarkedCount?: number;
         };
+        /** @description Progress towards a daily or weekly goal */
+        AchievementProgress: {
+            /**
+             * @description Stable goal code, the client maps it to a title
+             * @example WORDS_ADDED_DAILY_10
+             */
+            code?: string;
+            /** @enum {string} */
+            period?: "DAY" | "WEEK";
+            /**
+             * Format: int32
+             * @description Progress in the current period, capped at the target
+             * @example 7
+             */
+            progress?: number;
+            /**
+             * Format: int32
+             * @description Value that unlocks the goal
+             * @example 10
+             */
+            target?: number;
+            /**
+             * Format: int32
+             * @description XP paid when the goal is unlocked
+             * @example 30
+             */
+            xpBonus?: number;
+            /**
+             * Format: date-time
+             * @description When the goal was unlocked in the current period
+             */
+            unlockedAt?: string | null;
+        };
+        /** @description How the user's words are spread over mastery levels */
+        MasteryOverview: {
+            /** @description Number of words per mastery level; index = level 0..5 */
+            distribution?: number[];
+            /**
+             * Format: int32
+             * @description Words due for review until the end of today (user's time zone)
+             * @example 18
+             */
+            dueToday?: number;
+            /**
+             * Format: int32
+             * @description Words at the top mastery level
+             * @example 96
+             */
+            masteredTotal?: number;
+            /**
+             * Format: int32
+             * @description Words mastered during the current week
+             * @example 7
+             */
+            masteredThisWeek?: number;
+        };
+        /** @description XP, streak, word mastery and daily/weekly goals for the user's selected learning language */
+        ProgressOverviewResponse: {
+            xp?: components["schemas"]["XpOverview"];
+            streak?: components["schemas"]["StreakOverview"];
+            mastery?: components["schemas"]["MasteryOverview"];
+            /** @description Current day and week goals with their progress */
+            achievements?: components["schemas"]["AchievementProgress"][];
+        };
+        /** @description XP earned on a single local day */
+        StreakDay: {
+            /**
+             * @description Local date
+             * @example 2026-11-28
+             */
+            date?: string;
+            /**
+             * Format: int32
+             * @description XP earned that day
+             * @example 140
+             */
+            xp?: number;
+        };
+        /** @description Consecutive days with earned XP */
+        StreakOverview: {
+            /**
+             * Format: int32
+             * @description Current streak in days
+             * @example 9
+             */
+            current?: number;
+            /**
+             * Format: int32
+             * @description Longest streak ever, in days
+             * @example 21
+             */
+            longest?: number;
+            /**
+             * @description Whether the user already earned XP today
+             * @example true
+             */
+            activeToday?: boolean;
+            /** @description XP per local day for the last 14 days, oldest first, today last */
+            lastDays?: components["schemas"]["StreakDay"][];
+        };
+        /** @description Experience points and level */
+        XpOverview: {
+            /**
+             * Format: int32
+             * @description All-time XP
+             * @example 8420
+             */
+            total?: number;
+            /**
+             * Format: int32
+             * @description XP earned today in the user's time zone
+             * @example 180
+             */
+            today?: number;
+            /**
+             * Format: int32
+             * @description Current level, starting at 1
+             * @example 12
+             */
+            level?: number;
+            /**
+             * Format: int32
+             * @description XP collected inside the current level
+             * @example 640
+             */
+            xpIntoLevel?: number;
+            /**
+             * Format: int32
+             * @description XP span of the current level
+             * @example 1000
+             */
+            xpForNextLevel?: number;
+        };
+        /** @description One item of the activity feed */
+        ActivityEventResponse: {
+            /** @description Event id. Words added on the same day are grouped into a single item */
+            id?: string;
+            /** @enum {string} */
+            kind?: "GAME_COMPLETED" | "WORD_ADDED" | "WORD_MASTERED" | "ACHIEVEMENT_UNLOCKED";
+            /**
+             * Format: int32
+             * @description XP paid for the event
+             * @example 112
+             */
+            xp?: number;
+            /** @description Kind specific details. GAME_COMPLETED: gameType, grade, difficulty, accuracy, score. WORD_MASTERED: wordId, sourceWord, reviews, days. WORD_ADDED: count, words (up to 3 latest). ACHIEVEMENT_UNLOCKED: code, period, periodKey. */
+            metadata?: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            at?: string;
+        };
+        /** @description Generic paginated response wrapper for list endpoints */
+        PaginatedDataResponseActivityEventResponse: {
+            /** @description Pagination metadata */
+            pagination?: components["schemas"]["PaginationData"];
+            /** @description Array of results for the current page */
+            data?: components["schemas"]["ActivityEventResponse"][];
+        };
         /** @description Application health snapshot */
         HealthCheckResponse: {
             /**
@@ -2028,6 +2566,11 @@ export interface components {
              * @enum {string}
              */
             tts?: "STUB" | "LIVE";
+            /**
+             * @description Active Spring profile. Several profiles are joined with a comma.
+             * @example local
+             */
+            profile?: string;
         };
         ConversationSummaryDTO: {
             /** Format: uuid */
@@ -2085,6 +2628,33 @@ export interface components {
             name?: string;
             bankGroup?: components["schemas"]["BankGroupCompact"] | null;
         };
+        /** @description An explanation saved after an explain stream finished, with the follow-ups applied to it */
+        AIExplanationDTO: {
+            /** Format: uuid */
+            id?: string;
+            phrase?: string;
+            /**
+             * @description Supported languages in the platform
+             * @enum {string}
+             */
+            language?: "POLISH" | "ENGLISH" | "GERMAN" | "FRENCH" | "SPANISH" | "ITALIAN" | "NORWEGIAN" | "RUSSIAN" | "SLOVENIAN";
+            explanation?: string;
+            /** @description Text of each follow-up already applied, keyed by action */
+            followUps?: {
+                [key: string]: string;
+            };
+            /**
+             * @description Null for entries saved before the kind was recorded
+             * @enum {string|null}
+             */
+            kind?: "WORD_OR_PHRASE" | "GRAMMAR_OR_CONCEPT" | null;
+            /** @description One emoji representing the topic; null for entries saved before it was recorded */
+            emoji?: string | null;
+            /** @description Refine actions that fit the kind in default order; empty when the kind is unknown */
+            suggestedActions?: ("SIMPLER" | "MORE_EXAMPLES" | "SIMILAR_EXPRESSIONS" | "COMMON_MISTAKES" | "IN_MY_LANGUAGE" | "USED_WITH")[];
+            /** Format: date-time */
+            createdAt?: string;
+        };
         /**
          * @description UI locale for user-facing content (matches ord-frontend Paraglide: en, pl, de)
          * @enum {string}
@@ -2110,7 +2680,7 @@ export interface components {
         /** @enum {string} */
         Gender: "MALE" | "FEMALE";
         /** @enum {string} */
-        GetAllWordsSortOptions: "CREATED_AT" | "SOURCE_WORD";
+        GetAllWordsSortOptions: "CREATED_AT" | "SOURCE_WORD" | "NEXT_REVIEW_AT";
         /** @enum {string} */
         WordToggleableProperty: "IS_BOOKMARKED";
         /**
@@ -2127,6 +2697,16 @@ export interface components {
         WordCollocationFrequency: "VERY_COMMON" | "COMMON" | "OCCASIONAL";
         /** @enum {string} */
         WordGender: "MASCULINE" | "FEMININE" | "NEUTER";
+        /**
+         * @description Follow-up action applied to a previous phrase explanation
+         * @enum {string}
+         */
+        ExplainPhraseFollowUpAction: "SIMPLER" | "MORE_EXAMPLES" | "SIMILAR_EXPRESSIONS" | "COMMON_MISTAKES" | "IN_MY_LANGUAGE" | "USED_WITH";
+        /**
+         * @description What the learner asked the explainer about; decides which refine actions make sense
+         * @enum {string}
+         */
+        ExplainPhraseKind: "WORD_OR_PHRASE" | "GRAMMAR_OR_CONCEPT";
         /**
          * @description Type of phrase learning tip
          * @enum {string}
@@ -2171,9 +2751,9 @@ export interface components {
         /** @enum {string} */
         WordAnswerScore: "CORRECT" | "HALF_CORRECT" | "INCORRECT";
         /** @enum {string} */
-        UserActivityFrequency: "DAILY" | "WEEKLY" | "MONTHLY" | "NON_PERIODIC";
+        AchievementPeriod: "DAY" | "WEEK";
         /** @enum {string} */
-        UserActivityType: "CROSSWORD_GAME_COMPLETED_FLAWLESSLY" | "CROSSWORD_GAME_COMPLETED_WITH_MISTAKES" | "WORDS_TYPING_GAME_COMPLETED_FLAWLESSLY" | "WORDS_TYPING_GAME_COMPLETED_WITH_MISTAKES" | "SENTENCES_WRITING_GAME_COMPLETED_FLAWLESSLY" | "SENTENCES_WRITING_GAME_COMPLETED_WITH_MISTAKES" | "GAME_QUIT" | "WORDS_ADDED_IN_ONE_DAY_10" | "WORDS_ADDED_IN_ONE_WEEK_50" | "WORD_COMPLETED" | "WORDS_COMPLETED_IN_ONE_DAY_10" | "WORDS_COMPLETED_IN_ONE_WEEK_30";
+        ActivityEventKind: "GAME_COMPLETED" | "WORD_ADDED" | "WORD_MASTERED" | "ACHIEVEMENT_UNLOCKED";
         /** @enum {string} */
         SortDirection: "ASC" | "DESC";
     };
@@ -2185,6 +2765,44 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    updateTimezone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTimezoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Time zone updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Unknown time zone */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     createWord: {
         parameters: {
             query?: never;
@@ -2503,6 +3121,44 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["BadRequestResponse"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    lookupDefinedWords: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LookupDefinedWordsRequest"];
+            };
+        };
+        responses: {
+            /** @description Matching defined words retrieved successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LookupDefinedWordsResponse"];
+                };
+            };
+            /** @description Invalid request data */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {
@@ -3628,6 +4284,134 @@ export interface operations {
             };
         };
     };
+    suggestActions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplainPhraseSuggestActionsRequest"];
+            };
+        };
+        responses: {
+            /** @description Actions suggested */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplainPhraseSuggestActionsResponse"];
+                };
+            };
+            /** @description Invalid request data or user does not have proficiency in the requested language */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI provider failed to produce a result */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    followUpExplainPhrase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplainPhraseFollowUpRequest"];
+            };
+        };
+        responses: {
+            /** @description Follow-up explanation stream started successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string[];
+                };
+            };
+            /** @description Invalid request data or user does not have proficiency in the requested language */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    enhancePrompt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplainPhraseEnhanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Enhanced request generated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplainPhraseEnhanceResponse"];
+                };
+            };
+            /** @description Invalid request data or user does not have proficiency in the requested language */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI provider failed to produce a result */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     explainPhrase: {
         parameters: {
             query?: never;
@@ -3659,6 +4443,51 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    autocompletePhrase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplainPhraseAutocompleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Completion generated (may be an empty string) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplainPhraseAutocompleteResponse"];
+                };
+            };
+            /** @description Invalid request data or user does not have proficiency in the requested language */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI provider failed to produce a completion */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3927,6 +4756,81 @@ export interface operations {
             };
         };
     };
+    getProgressOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Progress overview retrieved successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOverviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BadRequestResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProgressEvents: {
+        parameters: {
+            query?: {
+                page?: number;
+                perPage?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Activity feed retrieved successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaginatedDataResponseActivityEventResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BadRequestResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     healthCheck: {
         parameters: {
             query?: never;
@@ -4116,6 +5020,131 @@ export interface operations {
                 };
             };
             /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getExplanation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Explanation ID (the explanationId sent with the explain request)
+                 * @example 650e8400-e29b-41d4-a716-446655440000
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Explanation retrieved successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIExplanationDTO"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BadRequestResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Explanation not found (or not the user's) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteExplanation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Explanation ID (the explanationId sent with the explain request)
+                 * @example 650e8400-e29b-41d4-a716-446655440000
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Explanation deleted (or already absent) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BadRequestResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getExplanations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved explanations retrieved successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIExplanationDTO"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BadRequestResponse"];
+                };
+            };
+            /** @description Unauthorized */
             401: {
                 headers: {
                     [name: string]: unknown;
