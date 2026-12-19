@@ -12,7 +12,7 @@ openAIAPIClientService
         prompt = prompt.toString(),
         aiResponseType = object : TypeReference<OpenAIGeneratedAIInterlocutor>() {},
         userId = userId,
-        gptTokensUsageLogKey = GptTokensUsageOperationType.Conversation.GENERATE_INTERLOCUTOR,
+        gptTokensUsageLogKey = AiProviderUsageOperationType.Conversation.GENERATE_INTERLOCUTOR,
         structuredOutput = prompt.variant.structuredOutput,
         validateResponseBody = { openAIResponse ->
             try {
@@ -42,7 +42,7 @@ openAIAPIClientService
         aiResponseType = object : TypeReference<OpenAIWordFillGapsBatch>() {},
         prompt = prompt,
         userId = user.id,
-        gptTokensUsageLogKey = GptTokensUsageOperationType.Words.FILL_GAPS,
+        gptTokensUsageLogKey = AiProviderUsageOperationType.Words.FILL_GAPS,
         validateResponseBody = { batch ->
             if (batch == null || batch.items.size != expectedItemCount) {
                 return@makeRequest false
@@ -66,7 +66,7 @@ openAIAPIClientService
         prompt = prompt.toString(),
         aiResponseType = object : TypeReference<OpenAIGeneratedAIInterlocutor>() {},
         userId = userId,
-        gptTokensUsageLogKey = GptTokensUsageOperationType.Conversation.GENERATE_INTERLOCUTOR,
+        gptTokensUsageLogKey = AiProviderUsageOperationType.Conversation.GENERATE_INTERLOCUTOR,
         structuredOutput = prompt.variant.structuredOutput,
         // No validation: a bad avatarId throws later in the chain and surfaces as a 500.
     )
@@ -81,7 +81,7 @@ openAIAPIClientService
         aiResponseType = object : TypeReference<OpenAIWordFillGapsBatch>() {},
         prompt = prompt,
         userId = user.id,
-        gptTokensUsageLogKey = GptTokensUsageOperationType.Words.FILL_GAPS,
+        gptTokensUsageLogKey = AiProviderUsageOperationType.Words.FILL_GAPS,
     )
     .map { batch ->
         if (batch.items.size != body.items.size) {

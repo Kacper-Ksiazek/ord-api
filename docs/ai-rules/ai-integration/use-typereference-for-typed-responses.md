@@ -10,7 +10,7 @@ openAIAPIClientService
         aiResponseType = object : TypeReference<OpenAIGeneratedWordManual>() {},
         prompt = prompt,
         userId = user.id,
-        gptTokensUsageLogKey = GptTokensUsageOperationType.Words.GENERATE_MANUAL,
+        gptTokensUsageLogKey = AiProviderUsageOperationType.Words.GENERATE_MANUAL,
     )
     .map { it.toDomain(body.word) }
 ```
@@ -20,7 +20,7 @@ openAIAPIClientService.openStructuredArrayStream(
     prompt = prompt,
     streamedItemType = object : TypeReference<VocabularySuggestion>() {},
     userId = user.id,
-    gptTokensUsageLogKey = GptTokensUsageOperationType.Words.SUGGEST_VOCABULARY,
+    gptTokensUsageLogKey = AiProviderUsageOperationType.Words.SUGGEST_VOCABULARY,
 )
 ```
 
@@ -33,7 +33,7 @@ openAIAPIClientService
         aiResponseType = object : TypeReference<String>() {},
         prompt = prompt,
         userId = user.id,
-        gptTokensUsageLogKey = GptTokensUsageOperationType.Words.GENERATE_MANUAL,
+        gptTokensUsageLogKey = AiProviderUsageOperationType.Words.GENERATE_MANUAL,
     )
     .map { raw -> jacksonObjectMapper().readValue(raw, OpenAIGeneratedWordManual::class.java).toDomain(body.word) }
 ```

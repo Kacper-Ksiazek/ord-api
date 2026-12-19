@@ -31,3 +31,9 @@ interface ConversationCRUDFacade {
     fun createConversation(userId: UUID, body: CreateConversationRequest): Mono<ConversationDTO>
 }
 ```
+
+## Enforced by
+
+`com.ord.architecture.TestLayeringRules` (runs in `AllTestsSuite`). Checks that services, repositories and mappers never reference `ResponseEntity`.
+
+Change this rule and its test in the same PR: `com.ord.architecture.TestAiRulesSync` fails when they drift apart.

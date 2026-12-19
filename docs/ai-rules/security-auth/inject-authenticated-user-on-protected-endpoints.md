@@ -24,3 +24,9 @@ fun createLanguageProficiency(
 ): Mono<ResponseEntity<LanguageProficiencyDTO>> =
     languageProficiencyFacade.createLanguageProficiency(userId, body)
 ```
+
+## Enforced by
+
+`com.ord.architecture.TestSecurityRouteRules` (runs in `AllTestsSuite`). Checks that authorized routes declare `@AuthenticatedUser` and anonymous routes do not. Only `DELETE /api/v1/auth/logout` is exempt: it reads the session cookie from the exchange.
+
+Change this rule and its test in the same PR: `com.ord.architecture.TestAiRulesSync` fails when they drift apart.

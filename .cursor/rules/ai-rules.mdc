@@ -32,3 +32,7 @@ this project values **strict consistency with existing patterns** over novelty.
 
 When adding a new feature, mirror an existing comparable feature (e.g. `conversation` or
 `word`) and ensure new endpoints ship with tests.
+
+Rules ending with `## Enforced by` are checked by architecture tests in
+`src/test/kotlin/com/ord/architecture/`. Change a rule and its test together, and never grow a
+`KnownViolations` list to make new code pass.

@@ -36,3 +36,9 @@ class ConversationServiceImpl(
     fun getById(id: UUID, userId: UUID): Mono<ResponseEntity<ConversationDTO>> { ... }
 }
 ```
+
+## Enforced by
+
+`com.ord.architecture.TestLayeringRules` (runs in `AllTestsSuite`). Checks that services never reference `ResponseEntity` (the HTTP-agnostic part of this rule).
+
+Change this rule and its test in the same PR: `com.ord.architecture.TestAiRulesSync` fails when they drift apart.

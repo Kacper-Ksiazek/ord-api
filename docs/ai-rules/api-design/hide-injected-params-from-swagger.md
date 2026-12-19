@@ -24,3 +24,9 @@ fun createConversation(
     @Valid @RequestBody body: CreateConversationRequest
 ): Mono<ResponseEntity<ConversationDTO>> = ...
 ```
+
+## Enforced by
+
+`com.ord.architecture.TestApiContractRules` (runs in `AllTestsSuite`). Checks that every `@AuthenticatedUser` and `ServerWebExchange` handler parameter has `@Parameter(hidden = true)`.
+
+Change this rule and its test in the same PR: `com.ord.architecture.TestAiRulesSync` fails when they drift apart.

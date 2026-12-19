@@ -15,8 +15,8 @@ The same stub implementation powers the **`e2e` runtime profile** used by Playwr
 - `StubMailTestConfiguration` always provides a no-op `JavaMailSender` in tests.
 - Responses come from JSON fixtures in `src/main/resources/stubs/ai/openai/<controller>/` or from
   `AIFixtureDynamicBuilder` when the response must match prompt input (games, word fill-gaps, word manual).
-- Fixtures are keyed by `gptTokensUsageLogKey` (`GptTokensUsageOperationType` constants).
-- Token usage is still persisted so positive tests keep using `assertGptTokensLogCreated`.
+- Fixtures are keyed by `gptTokensUsageLogKey` (`AiProviderUsageOperationType` constants).
+- Token usage is still persisted so positive tests keep using `assertAiProviderUsageLogCreated`.
 
 ## Running tests
 
@@ -29,7 +29,7 @@ CI runs `make test` on pull requests to `main` and before deploy — no `OPEN_AI
 
 ## Adding a fixture for a new AI operation
 
-1. Add a stable key in `GptTokensUsageOperationType` (if not already present).
+1. Add a stable key in `AiProviderUsageOperationType` (if not already present).
 2. Register the operation in [`AIFixtureRegistry`](../../../src/main/kotlin/com/ord/stubs/ai/AIFixtureRegistry.kt)
    with `STRUCTURED`, `STRING_STREAM`, or `ARRAY_STREAM`.
 3. If the response is static, add JSON under `src/main/resources/stubs/ai/openai/<controller>/<KEY>.json`

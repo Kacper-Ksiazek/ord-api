@@ -15,7 +15,7 @@ openAIAPIClientService.openStructuredArrayStream(
     prompt = prompt.toString(),
     streamedItemType = object : TypeReference<StreamSimpleItem>() {},
     userId = userId,
-    gptTokensUsageLogKey = GptTokensUsageOperationType.Conversation.SUGGEST_TOPICS,
+    gptTokensUsageLogKey = AiProviderUsageOperationType.Conversation.SUGGEST_TOPICS,
 )
 // prompt params include "separator" to OpenAIAPIClientService.STREAMING_CONTENT_SEPARATOR
 ```
