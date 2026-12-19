@@ -22,14 +22,16 @@ class SecurityConfiguration(
 ) {
     val anonymousOnlyAuthorizationManager = AnonymousOnlyAuthorizationManager()
 
+    // Internal (not private) so the security tests can check every controller route against them:
+    // see docs/ai-rules/security-auth/register-new-paths-in-security-configuration.md.
     companion object {
-        private val ANONYMOUS_PATHS = arrayOf(
+        internal val ANONYMOUS_PATHS = arrayOf(
             "/api/v1/auth/otp-request",
             "/api/v1/auth/otp-verify",
             "/api/v1/health-check"
         )
 
-        private val AUTHORIZED_PATHS = arrayOf(
+        internal val AUTHORIZED_PATHS = arrayOf(
             "/api/v1/auth/logout",
             "/api/v1/users/**",
             "/api/v1/progress/**",

@@ -159,6 +159,14 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Enforces docs/ai-rules/ conventions as tests (see src/test/kotlin/com/ord/architecture) -->
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit</artifactId>
+            <version>1.5.1</version>
+            <scope>test</scope>
+        </dependency>
+
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-postgresql</artifactId>
