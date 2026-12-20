@@ -118,7 +118,7 @@ abstract class AIGenerateGameServiceBase<
             .getWordsForGame(
                 userId = userId,
                 language = language,
-                completed = false,
+                mastered = false,
             ).flatMap { words ->
                 if (words.size < n) {
                     Mono.error(BadRequestException("Not enough words to generate a game"))

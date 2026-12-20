@@ -25,8 +25,10 @@ import com.ord.features.game.variants.sentences_writing.dto.api_responses.Starte
 import com.ord.features.game.variants.shared.dto.api_requests.StartGameRequest
 import com.ord.features.game.variants.shared.dto.api_requests.UnsafeStartGameRequestData
 import com.ord.features.game.variants.shared.enums.WordAnswerScore
-import com.ord.features.user_activity_log.model.enums.UserActivityType
-import com.ord.features.user_activity_log.repository.UserActivityLogRepository
+import com.ord.testing_utils.extensions.assertReviewedOnceAs
+import com.ord.testing_utils.extensions.feedOf
+import com.ord.features.progress.model.enums.ActivityEventKind
+import com.ord.features.progress.repository.ProgressRepository
 import com.ord.seeders.factories.WordFactory
 import com.ord.testing_utils.api.clients.games.SentencesWritingGameAPIClient
 import com.ord.testing_utils.dto.MockedAuthenticatedUser
@@ -52,7 +54,7 @@ import java.util.UUID
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient(timeout = "180000") // 3 minutes
 class TestSentencesWritingGameFacade @Autowired constructor(
-    private val userActivityLogRepository: UserActivityLogRepository,
+    private val progressRepository: ProgressRepository,
     private val wordMockFactory: WordFactory,
     private val finishedGameMapper: FinishedGameMapper,
     private val wordRepository: WordRepository,
@@ -322,7 +324,7 @@ class TestSentencesWritingGameFacade @Autowired constructor(
             }
 
             @Test
-            fun `Word points are updated in the DB`() {
+            fun `Word mastery is updated in the DB`() {
                 val words = wordRepository.findAllByUserId(authenticatedUser.userInfo.id).collectList().block()!!
 
                 val wordsUsedInGame: List<String> = finishedGameResponse.reviewedAnswers.map { it.word }
@@ -342,7 +344,7 @@ class TestSentencesWritingGameFacade @Autowired constructor(
                     val accuracy = reviewedTopic.score.toDouble() / reviewedTopic.maxScore.toDouble()
                     val expectedGrade = WordAnswerScore.fromDouble(accuracy)
 
-                    progressByWordId[wordEntity!!.id!!]!!.points shouldBe expectedGrade.dbPoints
+                    progressByWordId[wordEntity!!.id!!]!!.assertReviewedOnceAs(expectedGrade)
                 }
             }
 
@@ -352,17 +354,10 @@ class TestSentencesWritingGameFacade @Autowired constructor(
             }
 
             @Test
-            fun `User activity log is created after finishing the game`() {
-                val userActivityLogs = userActivityLogRepository
-                    .findAllByUserId(authenticatedUser.userInfo.id)
-                    .collectList()
-                    .block()!!
-                    .filter {
-                        it.type == UserActivityType.SENTENCES_WRITING_GAME_COMPLETED_FLAWLESSLY ||
-                                it.type == UserActivityType.SENTENCES_WRITING_GAME_COMPLETED_WITH_MISTAKES
-                    }
-
-                userActivityLogs shouldHaveSize 1
+            fun `XP event is created after finishing the game`() {
+                progressRepository
+                    .feedOf(authenticatedUser.userInfo.id, finishedGameInDb!!.language, ActivityEventKind.GAME_COMPLETED)
+                    .shouldHaveSize(1)
             }
         }
 

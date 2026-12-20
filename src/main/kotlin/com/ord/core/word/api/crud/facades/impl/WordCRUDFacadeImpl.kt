@@ -65,7 +65,8 @@ class WordCRUDFacadeImpl(
             .findManyWords(
                 language = requestBody.language,
                 wordTypes = resolveWordTypes(requestBody),
-                completed = requestBody.completed,
+                mastered = requestBody.mastered,
+                due = requestBody.due,
                 wordExtraMarks = resolveWordExtraMarks(requestBody),
                 bookmarked = requestBody.bookmarked,
                 searchingPhrase = requestBody.searchingPhrase,

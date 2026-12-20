@@ -28,24 +28,29 @@ CREATE INDEX idx_words_user_created_at ON words (user_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS word_progress
 (
-    id                 UUID PRIMARY KEY         DEFAULT gen_random_uuid(),
-    word_id            UUID          NOT NULL REFERENCES words (id) ON DELETE CASCADE,
-    user_id            UUID          NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    id               UUID PRIMARY KEY         DEFAULT gen_random_uuid(),
+    word_id          UUID     NOT NULL REFERENCES words (id) ON DELETE CASCADE,
+    user_id          UUID     NOT NULL REFERENCES users (id) ON DELETE CASCADE,
 
-    points             INTEGER       NOT NULL   DEFAULT 0,
-    completed_at       TIMESTAMP WITH TIME ZONE DEFAULT NULL,
-    first_completed_at TIMESTAMP WITH TIME ZONE DEFAULT NULL,
+    -- Leitner box 0..5, level 5 means the word is mastered.
+    mastery_level    SMALLINT NOT NULL        DEFAULT 0,
+    correct_count    INTEGER  NOT NULL        DEFAULT 0,
+    incorrect_count  INTEGER  NOT NULL        DEFAULT 0,
+    last_reviewed_at TIMESTAMP WITH TIME ZONE DEFAULT NULL,
+    next_review_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    mastered_at      TIMESTAMP WITH TIME ZONE DEFAULT NULL,
 
-    created_at         TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at         TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_at       TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at       TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT uq_word_progress_word_user UNIQUE (word_id, user_id),
-    CONSTRAINT chk_word_progress_points_non_negative CHECK (points >= 0)
+    CONSTRAINT chk_word_progress_mastery_level_range CHECK (mastery_level BETWEEN 0 AND 5),
+    CONSTRAINT chk_word_progress_counts_non_negative CHECK (correct_count >= 0 AND incorrect_count >= 0)
 );
 
 CREATE INDEX idx_word_progress_word_id ON word_progress (word_id);
-CREATE INDEX idx_word_progress_user_points ON word_progress (user_id, points);
-CREATE INDEX idx_word_progress_user_first_completed_at ON word_progress (user_id, first_completed_at);
+CREATE INDEX idx_word_progress_user_next_review_at ON word_progress (user_id, next_review_at);
+CREATE INDEX idx_word_progress_user_mastery_level ON word_progress (user_id, mastery_level);
 
 CREATE TABLE IF NOT EXISTS word_details
 (

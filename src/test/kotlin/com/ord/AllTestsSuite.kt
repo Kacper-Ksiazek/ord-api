@@ -5,7 +5,10 @@ import com.ord.core.auth.email.OtpEmailCopyCatalogTest
 import com.ord.openapi.TestOpenApiSpec
 import com.ord.features.conversation.models.conversation.RecencyBucketCalculatorTest
 import com.ord.features.conversation.models.conversation_activity.ConversationActivityCalculatorTest
-import com.ord.features.home.model.HomeMapperTest
+import com.ord.features.progress.model.LevelProgressTest
+import com.ord.features.progress.model.StreakSummaryTest
+import com.ord.core.word.models.word_progress.ApplyReviewTest
+import com.ord.features.progress.model.GameXpTest
 import org.junit.platform.suite.api.SelectClasses
 import org.junit.platform.suite.api.SelectPackages
 import org.junit.platform.suite.api.Suite
@@ -29,7 +32,10 @@ import org.junit.platform.suite.api.SuiteDisplayName
         TestOpenApiSpec::class,
         RecencyBucketCalculatorTest::class,
         ConversationActivityCalculatorTest::class,
-        HomeMapperTest::class,
+        ApplyReviewTest::class,
+        GameXpTest::class,
+        LevelProgressTest::class,
+        StreakSummaryTest::class,
         OpenAIRetryPolicyTest::class,
     ]
 )

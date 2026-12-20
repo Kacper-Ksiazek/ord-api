@@ -13,7 +13,7 @@ fun OngoingGameDTO<*>.finish(
 ): FinishedGameEntity {
     val maxScore = GamesConfig.GameScoring.MaxScore.getMaxScoreForGameType(type)
     val grade = GameGrade.fromPercentage(Percentage(100 * score / maxScore))
-    val accuracy: Float = (score / maxScore).toFloat()
+    val accuracy: Float = score.toFloat() / maxScore
 
     return FinishedGameEntity(
         score = score,

@@ -5,30 +5,26 @@ An aggregate or landing read that embeds another resource does not reuse that re
 ## Good
 
 ```kotlin
-data class HomeRecentWord(
-    val id: UUID,
-    val sourceWord: String,
-    val translation: String,
-    val definitionPreview: String?,
-    val isBookmarked: Boolean,
-    val type: WordType,
-    val extraMark: WordExtraMark?,
+data class MasteryOverview(
+    val distribution: List<Int>,
+    val dueToday: Int,
+    val masteredTotal: Int,
+    val masteredThisWeek: Int,
 )
 ```
 
 ```sql
-SELECT id, source_word, translation, left(definition, 160) AS definition_preview,
-       is_bookmarked, type, extra_mark
-FROM words
-WHERE user_id = :userId AND language = :language
-ORDER BY created_at DESC, id DESC
-LIMIT :limit
+SELECT COUNT(*) FILTER (WHERE wp.mastery_level = 0) AS level_0,
+       COUNT(*) FILTER (WHERE wp.next_review_at < :dueBefore) AS due
+FROM word_progress wp
+    INNER JOIN words w ON w.id = wp.word_id
+WHERE wp.user_id = :userId AND w.language = :language
 ```
 
 ## Bad
 
 ```kotlin
-val recentWords: List<WordListItem>
+val dueWords: List<WordListItem>
 ```
 
-The inbox query joins progress and banks, then the home screen ignores those fields.
+The words list query joins banks and definitions, then the progress screen ignores those fields.

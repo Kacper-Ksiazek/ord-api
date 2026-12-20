@@ -320,7 +320,18 @@ VALUES ('6ab0a01f-97eb-4114-8ba2-8f4a657e94cd', 'NOUN', null, 'boardwalk', 'prom
 -------------
 -- word_progress for every seeded word
 -------------
-INSERT INTO public.word_progress (word_id, user_id, points, completed_at, first_completed_at)
-SELECT id, user_id, 0, NULL, NULL
-FROM public.words
-WHERE user_id = 'aab3de51-c9ed-4b53-b6ba-927f0bf567e4';
+-- Levels are spread over 0..5 (by creation order) so the landing page has something to show.
+INSERT INTO public.word_progress (word_id, user_id, mastery_level, correct_count, incorrect_count,
+                                  last_reviewed_at, next_review_at, mastered_at)
+SELECT id,
+       user_id,
+       lvl,
+       lvl * 2,
+       CASE WHEN lvl = 0 THEN 0 ELSE lvl % 3 END,
+       CASE WHEN lvl = 0 THEN NULL ELSE now() - interval '2 days' END,
+       CASE WHEN lvl = 0 THEN now()
+            ELSE now() + (ARRAY [0, 1, 3, 7, 14, 30])[lvl + 1] * interval '1 day' - interval '2 days' END,
+       CASE WHEN lvl = 5 THEN now() - interval '2 days' END
+FROM (SELECT id, user_id, (row_number() OVER (ORDER BY created_at, id) - 1) % 6 AS lvl
+      FROM public.words
+      WHERE user_id = 'aab3de51-c9ed-4b53-b6ba-927f0bf567e4') seeded;

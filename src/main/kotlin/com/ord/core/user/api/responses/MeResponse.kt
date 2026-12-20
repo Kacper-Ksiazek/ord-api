@@ -6,6 +6,7 @@ data class MeResponse(
     val name: String,
     val email: String,
     val isAccountInitialized: Boolean,
+    val timezone: String,
     val nativeLanguage: LanguageName?,
     val selectedLearningLanguage: LanguageName?,
 )

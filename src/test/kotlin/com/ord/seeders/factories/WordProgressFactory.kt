@@ -11,16 +11,16 @@ class WordProgressFactory : FactoryBase() {
     fun mockEntity(
         wordId: UUID,
         userId: UUID,
-        points: Int = 0,
-        completedAt: Instant? = null,
-        firstCompletedAt: Instant? = null,
+        masteryLevel: Int = 0,
+        nextReviewAt: Instant = Instant.now(),
+        masteredAt: Instant? = null,
     ): WordProgressEntity {
         return WordProgressEntity(
             wordId = wordId,
             userId = userId,
-            points = points,
-            completedAt = completedAt,
-            firstCompletedAt = firstCompletedAt,
+            masteryLevel = masteryLevel,
+            nextReviewAt = nextReviewAt,
+            masteredAt = masteredAt,
         )
     }
 }

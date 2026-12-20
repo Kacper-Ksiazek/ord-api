@@ -5,16 +5,16 @@ import com.ord.shared.utils.data_classes.Percentage
 
 object GamesConfig {
     /**
-     * Configuration of the entire points assignment system.
+     * Spaced repetition (Leitner boxes) of a single word.
      */
-    object WordPoints {
-        const val COMPLETE_WORD_THRESHOLD = 7
+    object WordMastery {
+        const val MAX_LEVEL = 5
 
-        object DatabaseValues {
-            const val CORRECT_ANSWER = 2
-            const val INCORRECT_ANSWER = -1
-            const val HALF_CORRECT_ANSWER = 1
-        }
+        /** Level lost on an incorrect answer. */
+        const val LEVELS_LOST_ON_INCORRECT = 2
+
+        /** Days until the next review, indexed by the mastery level the word has just reached. */
+        val REVIEW_INTERVAL_DAYS = intArrayOf(0, 1, 3, 7, 14, 30)
     }
 
     object GameScoring {

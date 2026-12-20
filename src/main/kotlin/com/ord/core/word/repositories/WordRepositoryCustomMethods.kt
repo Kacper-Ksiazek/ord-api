@@ -4,10 +4,8 @@ import com.ord.core.langugae_proficiency.model.enums.LanguageName
 import com.ord.core.word.api.crud.requests.enums.GetAllWordsSortOptions
 import com.ord.core.word.api.crud.responses.dto.DefinedWordResponse
 import com.ord.core.word.api.crud.responses.dto.SingleWordResponse
-import com.ord.core.word.models.word.WordEntity
 import com.ord.core.word.models.word.enums.WordExtraMark
 import com.ord.core.word.models.word.enums.WordType
-import com.ord.shared.domain.dto.CountingSummary
 import com.ord.shared.domain.enums.SortDirection
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
@@ -22,7 +20,8 @@ interface WordRepositoryCustomMethods {
     fun findManyWords(
         userId: UUID,
         language: LanguageName,
-        completed: Boolean?,
+        mastered: Boolean?,
+        due: Boolean?,
         bookmarked: Boolean?,
         searchingPhrase: String?,
         banksIds: Set<UUID>?,
@@ -55,35 +54,19 @@ interface WordRepositoryCustomMethods {
         banksIds: List<UUID>,
     ): Flux<String>
 
-    fun findAllSourceWordsByUserIdAndLanguage(
-        userId: UUID,
-        language: LanguageName,
-    ): Flux<String>
-
     fun findDefinedWords(
         userId: UUID,
         language: LanguageName,
         sourceWords: List<String>,
     ): Flux<DefinedWordResponse>
 
-    fun findAllWordByTheirOrigins(
-        origins: Set<String>,
-        language: LanguageName,
-        userId: UUID,
-    ): Flux<WordEntity>
-
     fun getWordsForGame(
         userId: UUID,
         language: LanguageName,
-        completed: Boolean,
+        mastered: Boolean,
         banksIds: Set<UUID>?,
         bankGroupsIds: Set<UUID>?,
     ): Mono<Set<String>>
-
-    fun countCreated(
-        language: LanguageName,
-        userId: UUID,
-    ): Mono<CountingSummary>
 
     fun changeBankForSingleWord(
         wordId: UUID,

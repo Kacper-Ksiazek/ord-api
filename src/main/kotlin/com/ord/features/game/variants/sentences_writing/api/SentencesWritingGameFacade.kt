@@ -79,27 +79,29 @@ class SentencesWritingGameFacade(
                         userAnswers = body.answers
                     )
                     .flatMap { review ->
-                        gameReviewService
-                            .updateDBPointsForManyWords(
-                                userId = userId,
-                                language = ongoingGame.language,
-                                ratedWords = review.reviewedAnswers.associate {
-                                    val accuracy = it.score.toDouble() / it.maxScore.toDouble()
+                        ongoingGameService.claimAndRun(ongoingGame) {
+                            gameReviewService
+                                .updateDBPointsForManyWords(
+                                    userId = userId,
+                                    language = ongoingGame.language,
+                                    ratedWords = review.reviewedAnswers.associate {
+                                        val accuracy = it.score.toDouble() / it.maxScore.toDouble()
 
-                                    it.word to WordAnswerScore.fromDouble(accuracy)
-                                }
-                            )
-                            .then(
-                                Mono.defer {
-                                    ongoingGameService.completeGame(
-                                        ongoingGame = ongoingGame,
-                                        duration = body.duration,
-                                        score = review.score
-                                    )
+                                        it.word to WordAnswerScore.fromDouble(accuracy)
+                                    }
+                                )
+                                .then(
+                                    Mono.defer {
+                                        ongoingGameService.completeGame(
+                                            ongoingGame = ongoingGame,
+                                            duration = body.duration,
+                                            score = review.score
+                                        )
+                                    })
+                                .then(Mono.fromCallable {
+                                    ResponseEntity.ok(review)
                                 })
-                            .then(Mono.fromCallable {
-                                ResponseEntity.ok(review)
-                            })
+                        }
                     }
             }
     }

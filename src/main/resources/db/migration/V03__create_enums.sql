@@ -24,28 +24,14 @@ CALL create_enum_type(
         ARRAY ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
      );
 
----  UserActivityType
+---  ActivityEventKind
 CALL create_enum_type(
-        'user_activity_type',
+        'activity_event_kind',
         ARRAY [
-            'CROSSWORD_GAME_COMPLETED_FLAWLESSLY',
-            'CROSSWORD_GAME_COMPLETED_WITH_MISTAKES',
-            'WORDS_TYPING_GAME_COMPLETED_FLAWLESSLY',
-            'WORDS_TYPING_GAME_COMPLETED_WITH_MISTAKES',
-            'SENTENCES_WRITING_GAME_COMPLETED_FLAWLESSLY',
-            'SENTENCES_WRITING_GAME_COMPLETED_WITH_MISTAKES',
-
-            'GAME_QUIT',
-
-            'WORDS_ADDED_IN_ONE_DAY_10',
-            'WORDS_ADDED_IN_ONE_WEEK_50',
-
-            'WORD_COMPLETED',
-            'WORDS_COMPLETED_IN_ONE_DAY_10',
-            'WORDS_COMPLETED_IN_ONE_WEEK_30'
-
-
-            -- TODO: Add more options in the future
+            'GAME_COMPLETED',
+            'WORD_ADDED',
+            'WORD_MASTERED',
+            'ACHIEVEMENT_UNLOCKED'
             ]
      );
 
