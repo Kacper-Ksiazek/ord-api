@@ -5,14 +5,15 @@ category covers, and progress. Subagents check off items as they finish writing 
 
 ## Detected stack
 
-- **Language:** Kotlin 2.1.21 (JVM target 17, Java 24 toolchain)
-- **Framework:** Spring Boot 3.2.3, **WebFlux (fully reactive)**
+- **Language:** Kotlin 2.4.10 (JVM target 17, Java 24 toolchain)
+- **Framework:** Spring Boot 4.1.1, **WebFlux (fully reactive)**, Jackson 3
 - **Persistence:** Spring Data **R2DBC** + PostgreSQL; Flyway migrations; H2 (CI fallback)
 - **Auth:** OTP (email) → opaque HttpOnly session cookie; reactive Spring Security
 - **AI:** OpenAI integration — prompts (file-based templates), structured outputs, SSE
   streaming, per-operation GPT token-usage logging
 - **API docs:** SpringDoc OpenAPI + Swagger UI; `openapi.json` exported; TS `types-package`
-- **Testing:** JUnit 5 (Suite), Kotest assertions, Testcontainers (Postgres), WebTestClient
+- **Testing:** JUnit 5 (Suite), Kotest assertions, Testcontainers (Postgres), WebTestClient,
+  ArchUnit (architecture tests that enforce rules from this knowledge base)
 - **Build/Run:** Maven (`mvnw`), Docker / docker-compose, Heroku deploy via GitHub Actions
 - **App domain:** AI-powered language/vocabulary learning (words, banks, games, conversations)
 
@@ -38,8 +39,17 @@ Strict vertical slicing under `com.ord`: `config/`, `core/`, `features/`, `excep
 | `ai-integration` | `OpenAIAPIClientService` request/streaming APIs, GPT token-usage logging per operation key, response parsing/validation callbacks, `BadGatewayException` handling for AI failures | [x] (8) |
 | `prompts` | Prompt management: file-based `.md` templates under `resources/prompts/` (+ `guidelines.md`), `AvailablePrompts` enum registry, `Prompt`/`PromptCache` loading & `{{param}}` substitution, structured-output schemas (`StructuredOutputTemplate` + `structured_outputs/features/**`), wiring a prompt to its schema and operation key, streamed example lines (`» ` after a blank line) | [x] (10) |
 | `error-handling` | `exceptions/REST/*` hierarchy, `RESTExceptionHandler` `@ControllerAdvice`, error response DTO, switchIfEmpty→NotFound pattern | [x] (7) |
-| `testing` | Controller integration tests, `ControllerTestBase`, `*APIClient` wrappers, seeders/factories, Kotest matchers, Testcontainers, `AllTestsSuite` registration, AI smoke stubs | [x] (13) |
+| `testing` | Controller integration tests, `ControllerTestBase`, `*APIClient` wrappers, seeders/factories, Kotest matchers, Testcontainers, `AllTestsSuite` registration, AI smoke stubs, architecture tests enforcing these rules | [x] (14) |
 | `git-workflow` | Commit policy (never self-commit; ask + push), migration immutability, OpenAPI re-export discipline | [x] (7) |
+
+## Enforcement
+
+Rules a machine can check are enforced by tests in `src/test/kotlin/com/ord/architecture/` (and the
+runtime `com.ord.security.TestSecurityRouteAccess`). An enforced rule ends with an `## Enforced by`
+section and is registered in the `AiRule` enum; `TestAiRulesSync` keeps both sides in sync. Existing
+debt is listed as `KnownViolations` in each test and may only shrink. See
+`testing/enforce-ai-rules-with-architecture-tests.md`. Rules without that section are checked in
+review only.
 
 ## Concept docs (`docs/ai-rules/concept/`)
 

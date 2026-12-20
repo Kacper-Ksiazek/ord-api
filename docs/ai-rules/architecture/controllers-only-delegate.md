@@ -29,3 +29,9 @@ fun createConversation(
         .map { ResponseEntity.status(HttpStatus.CREATED).body(conversationMapper.toDTO(it)) }
 }
 ```
+
+## Enforced by
+
+`com.ord.architecture.TestLayeringRules` (runs in `AllTestsSuite`). Checks that controllers do not depend on services, repositories, mappers or `@Table` entities. Code that broke the rule before it was enforced is listed as `KnownViolations` in that test. The list may only shrink: never add an entry to make new code pass.
+
+Change this rule and its test in the same PR: `com.ord.architecture.TestAiRulesSync` fails when they drift apart.

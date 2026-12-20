@@ -18,7 +18,7 @@ class WordAIFacadeImpl(
                 aiResponseType = object : TypeReference<OpenAIGeneratedWordManual>() {},
                 prompt = prompt,
                 userId = user.id,
-                gptTokensUsageLogKey = GptTokensUsageOperationType.Words.GENERATE_MANUAL,
+                gptTokensUsageLogKey = AiProviderUsageOperationType.Words.GENERATE_MANUAL,
             )
             .map { it.toDomain(body.word) }
     }
@@ -42,3 +42,9 @@ class WordAIFacadeImpl(
     }
 }
 ```
+
+## Enforced by
+
+`com.ord.architecture.TestConventionRules` (runs in `AllTestsSuite`). Checks that only `core/ai_provider/`, `config/` and `stubs/` reference `OpenAIRequest`, `OpenAIRequestFactory`, `OpenAIProperties` or `OpenAIAPIClientServiceImpl`.
+
+Change this rule and its test in the same PR: `com.ord.architecture.TestAiRulesSync` fails when they drift apart.

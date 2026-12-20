@@ -1,6 +1,6 @@
 # core/ vs features/ vs shared/
 
-Place a module by its role: `core/` holds foundational domain concerns the rest of the app depends on (`auth`, `user`, `word`, `langugae_proficiency`, `gpt_tokens_usage`, `security`, `ai_provider`); `features/` holds self-contained product features (`conversation`, `game`, `bank`, `ai_explainer`, ...); `shared/` holds generic, domain-agnostic infrastructure (base interfaces, mappers, utils, extensions, prompts) with no business logic. `shared/` must never depend on `core/` or `features/`.
+Place a module by its role: `core/` holds foundational domain concerns the rest of the app depends on (`auth`, `user`, `word`, `langugae_proficiency`, `ai_provider_usage`, `security`, `ai_provider`); `features/` holds self-contained product features (`conversation`, `game`, `bank`, `ai_explainer`, ...); `shared/` holds generic, domain-agnostic infrastructure (base interfaces, mappers, utils, extensions, prompts) with no business logic. `shared/` must never depend on `core/` or `features/`. The one sanctioned exception is `shared/prompts/structured_outputs/`: schemas derive their enum values from the domain enums (see `prompts/derive-schema-enums-from-kotlin-enums.md`). `shared/tts/AvailableTTSVoices` keying voices by `LanguageName` is known debt, not a pattern to copy.
 
 ## Good
 
@@ -34,3 +34,9 @@ import com.ord.features.conversation.models.conversation.ConversationEntity // s
 
 class ConversationHelper { /* ... */ }
 ```
+
+## Enforced by
+
+`com.ord.architecture.TestPackageLayoutRules` (runs in `AllTestsSuite`). Checks that `shared/` depends on neither `core/` nor `features/`, except `shared/prompts/structured_outputs/` (see below). Code that broke the rule before it was enforced is listed as `KnownViolations` in that test. The list may only shrink: never add an entry to make new code pass.
+
+Change this rule and its test in the same PR: `com.ord.architecture.TestAiRulesSync` fails when they drift apart.

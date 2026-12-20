@@ -35,3 +35,6 @@ changing code — this project prioritizes **strict consistency with existing pa
   (see `concept/agent-behavior.md`, `git-workflow`, `.clinerules`).
 - Stack is **fully reactive** (WebFlux + R2DBC) — never block the event loop in main code.
 - New endpoints must ship with controller integration tests, registered into `AllTestsSuite`.
+- Rules ending with `## Enforced by` are checked by architecture tests (`com.ord.architecture`).
+  Change a rule and its test together; never grow a `KnownViolations` list to make new code pass
+  (see `testing/enforce-ai-rules-with-architecture-tests.md`).

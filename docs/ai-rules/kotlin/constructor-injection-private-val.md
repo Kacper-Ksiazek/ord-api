@@ -31,3 +31,9 @@ class ConversationServiceImpl : ConversationService {
     lateinit var conversationRepository: ConversationRepository
 }
 ```
+
+## Enforced by
+
+`com.ord.architecture.TestConventionRules` (runs in `AllTestsSuite`). Checks that no field or setter is `@Autowired`. Code that broke the rule before it was enforced is listed as `KnownViolations` in that test. The list may only shrink: never add an entry to make new code pass.
+
+Change this rule and its test in the same PR: `com.ord.architecture.TestAiRulesSync` fails when they drift apart.

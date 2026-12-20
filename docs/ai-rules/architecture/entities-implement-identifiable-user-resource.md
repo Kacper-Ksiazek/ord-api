@@ -32,3 +32,9 @@ data class ConversationEntity(
     val ownerId: UUID,               // not the IdentifiableUserResource `userId` contract
 ) // does not implement IdentifiableUserResource → cannot use UserResourceRepository/Service
 ```
+
+## Enforced by
+
+`com.ord.architecture.TestConventionRules` (runs in `AllTestsSuite`). Checks that every `@Table` class with a `userId` field implements `IdentifiableUserResource`.
+
+Change this rule and its test in the same PR: `com.ord.architecture.TestAiRulesSync` fails when they drift apart.

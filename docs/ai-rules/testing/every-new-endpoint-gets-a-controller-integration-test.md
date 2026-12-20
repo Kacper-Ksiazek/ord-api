@@ -16,7 +16,7 @@ class TestConversationCRUDFacade @Autowired constructor(
     userRepository: UserRepository,
     otpCodeRepository: OtpCodeRepository,
     passwordEncoder: PasswordEncoder,
-    gptTokensUsageRepository: GptTokensUsageRepository
+    aiProviderUsageRepository: AiProviderUsageRepository
 ) : ControllerTestBase(
     webClient = webClient,
     sessionProperties = sessionProperties,
@@ -24,7 +24,7 @@ class TestConversationCRUDFacade @Autowired constructor(
     userRepository = userRepository,
     otpCodeRepository = otpCodeRepository,
     passwordEncoder = passwordEncoder,
-    gptTokensUsageRepository = gptTokensUsageRepository
+    aiProviderUsageRepository = aiProviderUsageRepository
 ) {
     private val conversationAPIClient = ConversationAPIClient(webClient)
     // @Nested Positive/Negative tests for each endpoint...

@@ -37,3 +37,9 @@ override fun createConversation(
     return ResponseEntity.status(HttpStatus.CREATED).body(saved.toDTO())
 }
 ```
+
+## Enforced by
+
+`com.ord.architecture.TestReactiveRules` (runs in `AllTestsSuite`). Checks that production code never calls `Mono.block*`, `Flux.blockFirst/blockLast/toIterable/toStream` or `Future.get/join`. Only the bootstrap classes `Application` and `e2e/E2eDataSeeder` are exempt.
+
+Change this rule and its test in the same PR: `com.ord.architecture.TestAiRulesSync` fails when they drift apart.

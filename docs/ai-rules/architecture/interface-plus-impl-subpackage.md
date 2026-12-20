@@ -34,3 +34,9 @@ class ConversationService(
     private val conversationRepository: ConversationRepository
 ) { ... }
 ```
+
+## Enforced by
+
+`com.ord.architecture.TestConventionRules` (runs in `AllTestsSuite`). Checks that every top-level `*Impl` class lives in an `impl/` package and implements the interface it is named after. Code that broke the rule before it was enforced is listed as `KnownViolations` in that test. The list may only shrink: never add an entry to make new code pass.
+
+Change this rule and its test in the same PR: `com.ord.architecture.TestAiRulesSync` fails when they drift apart.

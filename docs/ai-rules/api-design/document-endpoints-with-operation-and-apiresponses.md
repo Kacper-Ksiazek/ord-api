@@ -32,3 +32,9 @@ fun verifyOtp(...): Mono<ResponseEntity<UserDTO>> = ...
 // generated TS types lose the response schema
 fun verifyOtp(...): Mono<ResponseEntity<UserDTO>> = ...
 ```
+
+## Enforced by
+
+`com.ord.architecture.TestApiContractRules` (runs in `AllTestsSuite`). Checks that every controller handler has `@Operation` and `@ApiResponses`. Code that broke the rule before it was enforced is listed as `KnownViolations` in that test. The list may only shrink: never add an entry to make new code pass.
+
+Change this rule and its test in the same PR: `com.ord.architecture.TestAiRulesSync` fails when they drift apart.

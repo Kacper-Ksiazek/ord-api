@@ -1,6 +1,6 @@
 # Extend ControllerTestBase for controller tests
 
-Controller tests must extend `ControllerTestBase` and forward the shared dependencies (`webClient`, `sessionProperties`, repositories, `passwordEncoder`, `gptTokensUsageRepository`) through the constructor. `ControllerTestBase` extends `TestcontainersConfig`, which wires the Postgres Testcontainer, runs Flyway migrations, and configures R2DBC — so by extending it you get a real database plus `faker`, `mockAuthenticatedUser(...)`, and `assertGptTokensLogCreated(...)` for free. Inject feature-specific repositories as extra `@Autowired` constructor params.
+Controller tests must extend `ControllerTestBase` and forward the shared dependencies (`webClient`, `sessionProperties`, repositories, `passwordEncoder`, `aiProviderUsageRepository`) through the constructor. `ControllerTestBase` extends `TestcontainersConfig`, which wires the Postgres Testcontainer, runs Flyway migrations, and configures R2DBC — so by extending it you get a real database plus `faker`, `mockAuthenticatedUser(...)`, and `assertAiProviderUsageLogCreated(...)` for free. Inject feature-specific repositories as extra `@Autowired` constructor params.
 
 ## Good
 
@@ -13,7 +13,7 @@ class TestConversationCRUDFacade @Autowired constructor(
     userRepository: UserRepository,
     otpCodeRepository: OtpCodeRepository,
     passwordEncoder: PasswordEncoder,
-    gptTokensUsageRepository: GptTokensUsageRepository
+    aiProviderUsageRepository: AiProviderUsageRepository
 ) : ControllerTestBase(
     webClient = webClient,
     sessionProperties = sessionProperties,
@@ -21,7 +21,7 @@ class TestConversationCRUDFacade @Autowired constructor(
     userRepository = userRepository,
     otpCodeRepository = otpCodeRepository,
     passwordEncoder = passwordEncoder,
-    gptTokensUsageRepository = gptTokensUsageRepository
+    aiProviderUsageRepository = aiProviderUsageRepository
 )
 ```
 
@@ -33,6 +33,12 @@ class TestConversationCRUDFacade @Autowired constructor(
 class TestConversationCRUDFacade {
     @Autowired lateinit var webClient: WebTestClient
     // no Testcontainers/Flyway wiring, no mockAuthenticatedUser,
-    // no assertGptTokensLogCreated -> auth and DB plumbing copy-pasted everywhere
+    // no assertAiProviderUsageLogCreated -> auth and DB plumbing copy-pasted everywhere
 }
 ```
+
+## Enforced by
+
+`com.ord.architecture.TestTestingRules` (runs in `AllTestsSuite`). Checks that every concrete test class under `com.ord.controllers` extends `ControllerTestBase`.
+
+Change this rule and its test in the same PR: `com.ord.architecture.TestAiRulesSync` fails when they drift apart.
