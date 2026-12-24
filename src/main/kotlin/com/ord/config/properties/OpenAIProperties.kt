@@ -22,6 +22,10 @@ class OpenAIProperties(
     var retryMaxAttempts: Int = 3,
     var retryBackoffSeconds: Long = 2,
     var retryMaxBackoffSeconds: Long = 30,
+
+    // Collect streamed responses before emitting them. Off in every runtime profile;
+    // switched on by the integration tests, which block on the stream.
+    var bufferStreamedResponses: Boolean = false,
 ) {
     val authenticationHeaderValue: String
         get() = "Bearer $apiKey"
