@@ -24,7 +24,7 @@ abstract class GameMockerBase<
         TJSONDataModelType : GameInJson<TGameInstruction, *>,        // eg. CrosswordInJson
         TOngoingGameDTO : OngoingGameDTO<*>,                         // eg. OngoingCrosswordGameDTO
         TGameInstruction,                                            // eg. CrosswordInstruction
-        TStartedGameResponseBody : StartedGameResponseBase<TGameInstruction, *>   // eg. StartedCrosswordGameResponse
+        TStartedGameResponseBody : StartedGameResponseBase<TGameInstruction>   // eg. StartedCrosswordGameResponse
         >(
     private val ongoingGameMapper: OngoingGameMapper,
     private val ongoingGameRepository: OngoingGameRepository,

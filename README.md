@@ -76,7 +76,7 @@ flowchart LR
 
 | Layer | Choices |
 |-------|---------|
-| **Language / framework** | Kotlin 2.1.21, Spring Boot 3.2.3, WebFlux, Reactor (`Mono` / `Flux`) |
+| **Language / framework** | Kotlin, Spring Boot, WebFlux, Reactor (`Mono` / `Flux`) — exact versions in `pom.xml` |
 | **Persistence** | Spring Data R2DBC, PostgreSQL 16, Flyway migrations |
 | **Auth** | OTP (email) → opaque HttpOnly session cookie, reactive Spring Security |
 | **AI** | OpenAI Responses API, structured outputs, SSE streaming, ElevenLabs TTS |
@@ -137,11 +137,11 @@ make status   # docker, api, front, storybook
 
 ### Production E2E setup
 
-E2E worker accounts exist in production after the first deploy that includes Flyway V22. OTP login uses a shared secret — not a user password.
+E2E worker accounts exist in production after the first deploy that includes migration `V19__seed_e2e_worker_users.sql`. OTP login uses a shared secret — not a user password.
 
 **One-time checklist:**
 
-1. Deploy ord-api with migration V22 (creates `e2e-ci-w0@ord.test` … `e2e-ci-w3@ord.test`).
+1. Deploy ord-api with migration V19 (creates `e2e-ci-w0@ord.test` … `e2e-ci-w3@ord.test`).
 2. Set host env vars:
    - `OTP_WHITELISTED_EMAILS=e2e-ci-w0@ord.test,e2e-ci-w1@ord.test,e2e-ci-w2@ord.test,e2e-ci-w3@ord.test`
    - `OTP_CODE_FOR_WHITELISTED_EMAILS=<random 6-digit>` — generate once:
@@ -244,7 +244,7 @@ cd ../ord-ops && make playwright-down
 | `OTP_WHITELISTED_EMAILS` | `e2e-ci-w0@ord.test` … `e2e-ci-w3@ord.test` |
 | `OTP_CODE_FOR_WHITELISTED_EMAILS` | `123456` |
 
-Worker accounts are created by **Flyway V22** on first boot. Optional runtime repair: `E2E_SEEDER_ENABLED=true`.
+Worker accounts are created by **Flyway V19** (`V19__seed_e2e_worker_users.sql`) on first boot. Optional runtime repair: `E2E_SEEDER_ENABLED=true`.
 
 Stub fixtures live in `src/main/resources/stubs/ai/openai/`. Registry and dynamic builders: `src/main/kotlin/com/ord/stubs/ai/`. See [`docs/ai-rules/testing/smoke-tests-with-ai-stubs.md`](docs/ai-rules/testing/smoke-tests-with-ai-stubs.md) and [`docs/e2e-runtime-profile.md`](docs/e2e-runtime-profile.md).
 

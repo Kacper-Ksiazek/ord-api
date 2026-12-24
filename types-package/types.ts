@@ -1681,9 +1681,6 @@ export interface components {
             /** Format: uuid */
             gameId?: string;
             instruction?: components["schemas"]["WordsTypingQuestion"][];
-            properAnswers?: {
-                [key: string]: string;
-            };
         };
         WordsTypingQuestion: {
             /** Format: uuid */
@@ -1720,12 +1717,6 @@ export interface components {
             /** @enum {string} */
             score?: "CORRECT" | "HALF_CORRECT" | "INCORRECT";
         };
-        SentencesWritingSingleTopicProperAnswer: {
-            /** Format: uuid */
-            id?: string;
-            word?: string;
-            topic?: string;
-        };
         SentencesWritingTopic: {
             /** Format: uuid */
             id?: string;
@@ -1736,7 +1727,6 @@ export interface components {
             /** Format: uuid */
             gameId?: string;
             instruction?: components["schemas"]["SentencesWritingTopic"][];
-            properAnswers?: components["schemas"]["SentencesWritingSingleTopicProperAnswer"][];
         };
         FinishSentencesWritingGameRequest: {
             /** Format: uuid */
@@ -1791,12 +1781,6 @@ export interface components {
             questions?: components["schemas"]["CrosswordQuestion"][];
             board?: string[][];
         };
-        CrosswordProperAnswers: {
-            finalWord?: string;
-            questions?: {
-                [key: string]: string;
-            };
-        };
         CrosswordQuestion: {
             /** Format: uuid */
             id?: string;
@@ -1820,7 +1804,6 @@ export interface components {
             /** Format: uuid */
             gameId?: string;
             instruction?: components["schemas"]["CrosswordInstruction"];
-            properAnswers?: components["schemas"]["CrosswordProperAnswers"];
         };
         WordPlacementRange: {
             start?: components["schemas"]["Coordinates"];

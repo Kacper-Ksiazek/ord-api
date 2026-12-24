@@ -2,7 +2,9 @@ package com.ord.controllers.bases
 
 import com.ord.controllers.bases.containers.PostgresTestContainer
 import com.ord.testconfig.AiProviderUsageSaveTrackingTestConfiguration
+import com.ord.testconfig.FixedOtpCodeTestConfiguration
 import com.ord.testconfig.OpenAICallTimingTestConfiguration
+import com.ord.testconfig.StubElevenLabsTestConfiguration
 import com.ord.testconfig.StubMailTestConfiguration
 import com.ord.testconfig.StubOpenAITestConfiguration
 import com.ord.testconfig.WebTestClientOriginHeaderConfiguration
@@ -19,6 +21,8 @@ import org.testcontainers.junit.jupiter.Testcontainers
 @Import(
     StubOpenAITestConfiguration::class,
     StubMailTestConfiguration::class,
+    StubElevenLabsTestConfiguration::class,
+    FixedOtpCodeTestConfiguration::class,
     WebTestClientOriginHeaderConfiguration::class,
     AiProviderUsageSaveTrackingTestConfiguration::class,
     OpenAICallTimingTestConfiguration::class,
