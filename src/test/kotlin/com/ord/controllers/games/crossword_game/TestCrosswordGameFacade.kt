@@ -190,10 +190,10 @@ class TestCrosswordGameFacade @Autowired constructor(
             }
 
             crosswordSentToUser.instruction.questions.forEach { question ->
-                val expectedFinalWord = crosswordSentToUser.properAnswers.finalWord
+                val expectedFinalWord = crosswordSavedInDb.properAnswers.finalWord
 
                 val currentQuestionWithoutLettersHidden: String =
-                    crosswordSentToUser.properAnswers.questions[question.id]!!
+                    crosswordSavedInDb.properAnswers.questions[question.id]!!
 
                 question.lettersInAnswer?.forEach { answerComponent ->
                     expectedFinalWord[answerComponent.indexInPassword] shouldBe currentQuestionWithoutLettersHidden[answerComponent.indexInWord]
@@ -348,10 +348,10 @@ class TestCrosswordGameFacade @Autowired constructor(
             @Test
             fun `The final word's components should form a valid final word`() {
                 crosswordSentToUser.instruction.questions.forEach { question ->
-                    val expectedFinalWord = crosswordSentToUser.properAnswers.finalWord
+                    val expectedFinalWord = crosswordSavedInDb.properAnswers.finalWord
 
                     val currentQuestionWithoutLettersHidden: String =
-                        crosswordSentToUser.properAnswers.questions[question.id]!!
+                        crosswordSavedInDb.properAnswers.questions[question.id]!!
 
                     question.lettersInAnswer?.forEach { answerComponent ->
                         expectedFinalWord[answerComponent.indexInPassword] shouldBe currentQuestionWithoutLettersHidden[answerComponent.indexInWord]

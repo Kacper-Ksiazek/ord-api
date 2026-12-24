@@ -68,7 +68,6 @@ class CrosswordGameFacade(
                             StartedCrosswordGameResponse(
                                 gameId = savedGame.id!!,
                                 instruction = instruction,
-                                properAnswers = properAnswers
                             )
                         )
                     }
