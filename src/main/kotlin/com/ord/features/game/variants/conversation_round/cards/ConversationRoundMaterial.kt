@@ -26,23 +26,27 @@ data class ConversationRoundMaterial(
 fun ConversationRoundMaterial(conversation: ConversationDTO): ConversationRoundMaterial {
     val reviewedMessages = conversation.messages
         .filterIsInstance<ConversationUserMessageDTO>()
-        .mapNotNull { message -> message.analysis?.takeIf { !it.isSabotage }?.let { message to it } }
+        .mapNotNull { message -> message.analysis?.takeIf { !it.isSabotage }?.let { message to it.trimmedMistakes() } }
 
     return ConversationRoundMaterial(
-        mistakes = reviewedMessages.flatMap { (message, analysis) -> findMistakes(message, analysis) },
+        mistakes = reviewedMessages.flatMap { (message, mistakes) -> findMistakes(message, mistakes) },
         gapCards = conversation.messages.filterIsInstance<ConversationAIMessageDTO>().flatMap(::createGapCards),
-        plainSentences = reviewedMessages.flatMap { (message, analysis) -> findPlainSentences(message, analysis) }
+        plainSentences = reviewedMessages.flatMap { (message, mistakes) -> findPlainSentences(message, mistakes) }
     )
 }
+
+/** The AI sometimes adds a space around a phrase, which would then not be found in its sentence. */
+private fun ConversationUserMessageAnalysisDTO.trimmedMistakes(): List<ConversationMessageMistake> =
+    mistakes.map { it.copy(phrase = it.phrase.trim(), correctForm = it.correctForm.trim()) }
 
 private data class LocatedMistake(val range: IntRange, val mistake: ConversationMessageMistake)
 
 private fun findMistakes(
     message: ConversationUserMessageDTO,
-    analysis: ConversationUserMessageAnalysisDTO
+    mistakes: List<ConversationMessageMistake>
 ): List<ConversationRoundMistake> {
-    val located = analysis.mistakes
-        .filter { it.correctForm.isNotBlank() && it.correctForm.trim() != it.phrase.trim() }
+    val located = mistakes
+        .filter { it.correctForm.isNotEmpty() && it.correctForm != it.phrase }
         .mapNotNull { mistake ->
             // A phrase that occurs twice is skipped: nobody can tell which one is wrong
             findWholePhrase(message.content, mistake.phrase).singleOrNull()?.let { LocatedMistake(it, mistake) }
@@ -60,21 +64,22 @@ private fun findMistakes(
 
     return located
         .groupBy { sentenceRangeAround(message.content, it.range) }
-        .flatMap { (sentenceRange, mistakes) ->
+        .flatMap { (sentenceRange, mistakesInSentence) ->
             val sentence = message.content.substring(sentenceRange)
 
-            mistakes.mapIndexedNotNull { index, (range, mistake) ->
+            mistakesInSentence.mapIndexedNotNull { index, (range, mistake) ->
                 // The client highlights the first match, which may be inside another word, e.g. "a" in "was"
-                if (sentence.indexOf(mistake.phrase) != range.first - sentenceRange.first) return@mapIndexedNotNull null
+                val firstMatch = sentence.indexOf(mistake.phrase)
+                if (firstMatch < 0 || firstMatch != range.first - sentenceRange.first) return@mapIndexedNotNull null
 
                 ConversationRoundMistake(
                     messageId = message.id,
                     sentence = sentence,
                     phrase = mistake.phrase,
-                    correctForm = mistake.correctForm.trim(),
+                    correctForm = mistake.correctForm,
                     explanation = mistake.explanation,
                     indexInSentence = index,
-                    otherMistakes = mistakes
+                    otherMistakes = mistakesInSentence
                         .filter { it.mistake != mistake }
                         .map { "${it.mistake.phrase} -> ${it.mistake.correctForm}" }
                 )
@@ -84,17 +89,17 @@ private fun findMistakes(
 
 private fun findPlainSentences(
     message: ConversationUserMessageDTO,
-    analysis: ConversationUserMessageAnalysisDTO
+    mistakes: List<ConversationMessageMistake>
 ): List<ConversationRoundPlainSentence> {
     // A mistake that cannot be located could be in any sentence
-    if (analysis.mistakes.any { !message.content.contains(it.phrase, ignoreCase = true) }) return emptyList()
+    if (mistakes.any { !message.content.contains(it.phrase, ignoreCase = true) }) return emptyList()
 
     return sentenceRanges(message.content)
         .map { message.content.substring(it).trim() }
         .filter { sentence ->
             sentence.length <= MAX_SENTENCE_LENGTH &&
                     sentence.split(' ').size >= MIN_PLAIN_SENTENCE_WORDS &&
-                    analysis.mistakes.none { sentence.contains(it.phrase, ignoreCase = true) }
+                    mistakes.none { sentence.contains(it.phrase, ignoreCase = true) }
         }
         .distinct()
         .map { ConversationRoundPlainSentence(messageId = message.id, sentence = it) }
@@ -151,7 +156,10 @@ private fun cutOut(sentence: String, phrase: String): Pair<String, String>? {
     val context = sentence.substring(ownSentence.first, range.first) +
             sentence.substring(range.last + 1, ownSentence.last + 1)
 
-    if (context.none { it.isLetter() } || containsAnyFormOf(sentence.removeRange(range), phrase)) return null
+    val withGap = sentence.replaceRange(range, CONVERSATION_ROUND_GAP)
+    if (context.none { it.isLetter() } || containsAnyFormOf(withGap, phrase) || containsLooseForm(withGap, phrase)) {
+        return null
+    }
 
-    return sentence.replaceRange(range, CONVERSATION_ROUND_GAP) to phrase
+    return withGap to phrase
 }

@@ -6,7 +6,7 @@ import kotlin.math.roundToInt
 
 const val CONVERSATION_ROUND_GAP = "___"
 
-private val SENTENCE_BREAK = Regex("""(?<=[.!?…])\s+|\s*\n\s*""")
+private const val SENTENCE_ENDINGS = ".!?…"
 private val WORD = Regex("""[\p{L}\p{N}]+""")
 private val WHITESPACE = Regex("""\s+""")
 private val DIACRITICS = Regex("""\p{M}+""")
@@ -20,6 +20,9 @@ private const val MIN_TELLING_WORD_LENGTH = 4
  * shorter, e.g. "what" or "been", so no list of them per language is needed.
  */
 private const val MIN_DISTINCTIVE_WORD_LENGTH = 5
+
+/** How far apart the words of a phrase may be, e.g. "look the new word up". */
+private const val MAX_WORDS_BETWEEN = 3
 
 private val NEIGHBOURING_GAPS = Regex("""$CONVERSATION_ROUND_GAP(\s+$CONVERSATION_ROUND_GAP)+""")
 
@@ -36,7 +39,11 @@ fun normalizeAnswer(text: String): String =
         .trimEnd('.', '!', '?', '…', ' ')
 
 fun sentenceRanges(text: String): List<IntRange> {
-    val breaks = SENTENCE_BREAK.findAll(text).map { it.range }.toList()
+    // Whitespace is matched on its own: a pattern with the line break inside takes quadratic time on long whitespace
+    val breaks = WHITESPACE.findAll(text)
+        .filter { '\n' in it.value || text.getOrNull(it.range.first - 1)?.let(SENTENCE_ENDINGS::contains) == true }
+        .map { it.range }
+        .toList()
     val starts = listOf(0) + breaks.map { it.last + 1 }
     val ends = breaks.map { it.first } + text.length
 
@@ -63,8 +70,28 @@ fun findWholePhrase(text: String, phrase: String, ignoreCase: Boolean = false): 
 /** True when [text] contains a distinctive word of [answer] in any form that starts the same, e.g. "neglected" for "neglect". */
 fun containsAnyFormOf(text: String, answer: String): Boolean = WORD.findAll(text).any { it.value.isFormOf(answer) }
 
-/** True when all telling words of [answer] can be read in [text]. */
+/**
+ * True when the words of a [phrase] of several words follow each other in [text], also with a few words between them.
+ * The first word is usually a verb that changes inside ("give", "gave", "giving"), so only its first letter has to match.
+ */
+fun containsLooseForm(text: String, phrase: String): Boolean {
+    val phraseWords = wordsOf(phrase)
+    if (phraseWords.size < 2) return false
+    val textWords = wordsOf(text)
+
+    return textWords.indices
+        .filter { textWords[it].first() == phraseWords.first().first() }
+        .any { start ->
+            phraseWords.drop(1).fold(start as Int?) { previous, word ->
+                previous?.let { (it + 1..it + 1 + MAX_WORDS_BETWEEN).firstOrNull { i -> textWords.getOrNull(i) == word } }
+            } != null
+        }
+}
+
+/** True when all telling words of [answer] can be read in [text], or its words follow each other there. */
 fun revealsWholePhrase(text: String, answer: String): Boolean {
+    if (containsLooseForm(text, answer)) return true
+
     val telling = wordsOf(answer).filter { it.length >= MIN_TELLING_WORD_LENGTH }
     if (telling.isEmpty()) return findWholePhrase(text, answer, ignoreCase = true).isNotEmpty()
 
@@ -73,7 +100,8 @@ fun revealsWholePhrase(text: String, answer: String): Boolean {
 
 /**
  * Hides [answer] in a definition, so the definition can be shown as a hint: the whole phrase, and its distinctive words
- * in any form. Null when that takes more than one gap, because such a hint is hard to read.
+ * in any form. Null when that takes more than one gap, because such a hint is hard to read, or when the phrase can still
+ * be recognised, e.g. "giving up" for "give up".
  */
 fun maskAnswer(text: String, answer: String): String? {
     val withoutPhrase = findWholePhrase(text, answer.trimEnd('.', '!', '?'), ignoreCase = true)
@@ -83,7 +111,7 @@ fun maskAnswer(text: String, answer: String): String? {
         .replace(WORD) { if (it.value.isFormOf(answer)) CONVERSATION_ROUND_GAP else it.value }
         .replace(NEIGHBOURING_GAPS, CONVERSATION_ROUND_GAP)
 
-    return masked.takeIf { it.split(CONVERSATION_ROUND_GAP).size <= 2 }
+    return masked.takeIf { it.split(CONVERSATION_ROUND_GAP).size <= 2 && !containsLooseForm(it, answer) }
 }
 
 private fun String.isFormOf(answer: String): Boolean {

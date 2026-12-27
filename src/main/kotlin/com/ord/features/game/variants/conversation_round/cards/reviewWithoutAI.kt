@@ -29,6 +29,9 @@ private fun ConversationRoundStoredCard.isExactFix(userAnswer: String): Boolean 
     val isOnlyFormatting = normalizeAnswer(wrongPhrase) == normalizeAnswer(answer)
     val comparable: (String) -> String = if (isOnlyFormatting) ::collapseWhitespace else ::normalizeAnswer
 
-    return listOf(answer, sentence.replaceFirst(wrongPhrase, answer))
+    // An unchanged sentence is still the wrong one
+    val correctedSentence = sentence.replaceFirst(wrongPhrase, answer).takeIf { it != sentence }
+
+    return listOfNotNull(answer, correctedSentence)
         .any { comparable(it) == comparable(userAnswer) }
 }

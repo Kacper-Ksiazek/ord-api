@@ -24,6 +24,8 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertTimeoutPreemptively
+import java.time.Duration
 import java.util.UUID
 
 @DisplayName("- Conversation round: choosing cards")
@@ -199,6 +201,70 @@ class ConversationRoundPlanTest {
 
         material(tips = listOf(tip("relax", "a relaxing thing helps you relax", "I relax at home."))).gapCards
             .shouldBeEmpty()
+    }
+
+    @Test
+    fun `a meaning that shows a short phrase in another form gives no hint`() {
+        mapOf(
+            "give up" to "Giving up means to stop trying",
+            "look up" to "when you look something up in a dictionary",
+            "hang out" to "People who hung out together spent time together",
+            "run out" to "Running out of something means having none left"
+        ).forEach { (phrase, meaning) -> maskAnswer(meaning, phrase) shouldBe null }
+
+        maskAnswer("to stop trying", "give up") shouldBe "to stop trying"
+        maskAnswer("to give up is to stop trying", "give up") shouldBe "to ___ is to stop trying"
+        maskAnswer("to go quickly before the shop is out of bread", "run out") shouldBe
+                "to go quickly before the shop is out of bread"
+    }
+
+    @Test
+    fun `a sentence that shows a short phrase in another form is skipped`() {
+        val meaning = "to stop trying"
+
+        material(tips = listOf(tip("give up", meaning, "He gave up, don't give up."))).gapCards.shouldBeEmpty()
+        material(tips = listOf(tip("give up", meaning, "He gave up, don't give up.", "He never wants to give up.")))
+            .gapCards.single().sentence shouldBe "He never wants to ___."
+    }
+
+    @Test
+    fun `spaces around a stored mistake do not matter`() {
+        val material = material(
+            userMessage = "Yesterday I go home. We was very happy there.",
+            mistakes = listOf(mistake(" I go", "I went "), mistake("We was ", " We were"))
+        )
+
+        material.mistakes.map { it.phrase to it.correctForm } shouldContainExactly
+                listOf("I go" to "I went", "We was" to "We were")
+        material.plainSentences.shouldBeEmpty()
+
+        val card = plan(material).complete(emptyList()).first { it.phrase == "I go" }
+        card.reviewWithoutAI("Yesterday I go home.") shouldBe null
+        card.reviewWithoutAI("Yesterday I went home.")?.score shouldBe WordAnswerScore.CORRECT
+    }
+
+    @Test
+    fun `retyping the wrong sentence is not a fix when the phrase is not in it`() {
+        val card = ConversationRoundStoredCard(
+            key = "key",
+            type = ConversationRoundCardType.FIX_MISTAKE,
+            sentence = "She have a cat.",
+            phrase = " She have",
+            answer = "She has"
+        )
+
+        card.reviewWithoutAI("She have a cat.") shouldBe null
+    }
+
+    @Test
+    fun `sentences end at punctuation and line breaks, also after very long whitespace`() {
+        fun sentences(text: String) = sentenceRanges(text).map { text.substring(it) }
+
+        sentences("One.  Two!\nThree \n\n four  five? Six") shouldContainExactly
+                listOf("One.", "Two!", "Three", "four  five?", "Six")
+        assertTimeoutPreemptively(Duration.ofSeconds(2)) {
+            sentences("One${" ".repeat(60_000)}two. Three") shouldHaveSize 2
+        }
     }
 
     @Test

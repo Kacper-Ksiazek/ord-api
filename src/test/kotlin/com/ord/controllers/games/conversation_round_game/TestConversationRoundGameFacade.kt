@@ -493,6 +493,25 @@ class TestConversationRoundGameFacade @Autowired constructor(
         }
 
         @Test
+        fun `200 - should finish a round without gap cards`() {
+            val user = mockAuthenticatedUser()
+            val conversationId = seedConversation(
+                userId = user.userInfo.id,
+                vocabularyTips = emptySet(),
+                phraseTips = emptySet()
+            )
+            val round = startedRound(user, conversationId)
+            round.instruction.none { it.type == FILL_GAP } shouldBe true
+            answerAllCorrectly(user, round.gameId)
+
+            val response = finish(user, round.gameId)
+
+            response.status shouldBe HttpStatus.OK
+            response.body!!.score shouldBe GamesConfig.GameScoring.MaxScore.CONVERSATION_ROUND
+            response.body.reviewedAnswers shouldHaveSize round.instruction.size
+        }
+
+        @Test
         fun `200 - gap results should update the mastery of words in the vocabulary`() {
             val user = mockAuthenticatedUser()
             val word = wordRepository.save(
