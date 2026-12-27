@@ -34,6 +34,8 @@ object PromptCache {
     }
 }
 
+private val PLACEHOLDER = Regex("""\{\{(.*?)}}""")
+
 class Prompt(
     val variant: AvailablePrompts,
     params: Map<String, String> = mapOf()
@@ -43,23 +45,19 @@ class Prompt(
 
     init {
         try {
-            var content: String = PromptCache.loadPromptTemplate(variant)
+            val template = PromptCache.loadPromptTemplate(variant)
+            val missingParams = PLACEHOLDER.findAll(template)
+                .map { it.groupValues[1] }
+                .filterNot { it in params }
+                .distinct()
+                .toList()
 
-            params.entries.forEach { (key, value) ->
-                val param = "{{$key}}"
-                content = content.replace(param, value)
-            }
-
-            if (content.contains("{{")) {
-                val missingParams = content.split("{{")
-                    .filter { it.contains("}}") }
-                    .map { it.substringBefore("}}") }
-                    .distinct()
-
+            if (missingParams.isNotEmpty()) {
                 throw Exception("Missing prompt params: ${missingParams.joinToString(", ")}")
             }
 
-            finalPromptContent = content
+            // One pass over the template: "{{...}}" inside a value is user text, not a placeholder.
+            finalPromptContent = PLACEHOLDER.replace(template) { params.getValue(it.groupValues[1]) }
         } catch (e: Exception) {
             throw Exception(e.message ?: "An error occurred while processing the prompt", e)
         }
