@@ -1573,6 +1573,53 @@
                 ]
             }
         },
+        "/api/v1/conversations/ongoing/user/suggest-replies": {
+            "post": {
+                "tags": [
+                    "4. Conversations: Ongoing Sessions"
+                ],
+                "summary": "Suggest how to continue the conversation",
+                "description": "Generate three different replies the user could send next. Nothing is saved.",
+                "operationId": "suggestReplies",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SuggestConversationRepliesRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "400": {
+                        "description": "Invalid request data",
+                        "content": {}
+                    },
+                    "200": {
+                        "description": "Replies suggested successfully",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuggestedConversationReplies"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Conversation not found"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "auth-cookie": []
+                    }
+                ]
+            }
+        },
         "/api/v1/conversations/ongoing/user/save-message": {
             "post": {
                 "tags": [
@@ -1627,6 +1674,53 @@
                 ]
             }
         },
+        "/api/v1/conversations/ongoing/user/review-practice-answer": {
+            "post": {
+                "tags": [
+                    "4. Conversations: Ongoing Sessions"
+                ],
+                "summary": "Review a corrected mistake",
+                "description": "Check whether the user fixed a mistake from their own message, accepting any correct version. Nothing is saved.",
+                "operationId": "reviewPracticeAnswer",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReviewPracticeAnswerRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "400": {
+                        "description": "Invalid request data",
+                        "content": {}
+                    },
+                    "200": {
+                        "description": "Answer reviewed successfully",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewedPracticeAnswer"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Conversation not found"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "auth-cookie": []
+                    }
+                ]
+            }
+        },
         "/api/v1/conversations/ongoing/user/generate-analysis": {
             "post": {
                 "tags": [
@@ -1662,6 +1756,53 @@
                     },
                     "404": {
                         "description": "Conversation or message not found"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "auth-cookie": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/conversations/ongoing/user/find-used-phrases": {
+            "post": {
+                "tags": [
+                    "4. Conversations: Ongoing Sessions"
+                ],
+                "summary": "Find used phrases",
+                "description": "Find which of the given phrases the user used in a message, in any grammatical form. Nothing is saved.",
+                "operationId": "findUsedPhrases",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FindUsedPhrasesRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "400": {
+                        "description": "Invalid request data",
+                        "content": {}
+                    },
+                    "200": {
+                        "description": "Phrases checked successfully",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UsedPhrases"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Conversation not found"
                     },
                     "401": {
                         "description": "Unauthorized"
@@ -6014,16 +6155,16 @@
                     "propertyName": "sender"
                 },
                 "properties": {
-                    "createdAt": {
-                        "type": "string",
-                        "format": "date-time"
-                    },
                     "sender": {
                         "type": "string",
                         "enum": [
                             "USER",
                             "AI"
                         ]
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
                     },
                     "messageOrder": {
                         "type": "integer",
@@ -6344,6 +6485,37 @@
                     }
                 }
             },
+            "SuggestConversationRepliesRequest": {
+                "type": "object",
+                "properties": {
+                    "conversationId": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "SuggestedConversationReplies": {
+                "type": "object",
+                "properties": {
+                    "replies": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SuggestedConversationReply"
+                        }
+                    }
+                }
+            },
+            "SuggestedConversationReply": {
+                "type": "object",
+                "properties": {
+                    "idea": {
+                        "type": "string"
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                }
+            },
             "SaveUserConversationMessageRequest": {
                 "type": "object",
                 "properties": {
@@ -6361,6 +6533,52 @@
                     "messageOrder": {
                         "type": "integer",
                         "format": "int32"
+                    }
+                }
+            },
+            "ReviewPracticeAnswerRequest": {
+                "type": "object",
+                "properties": {
+                    "conversationId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "sentence": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "minLength": 0
+                    },
+                    "phrase": {
+                        "type": "string",
+                        "maxLength": 1000,
+                        "minLength": 0
+                    },
+                    "correctForm": {
+                        "type": "string",
+                        "maxLength": 1000,
+                        "minLength": 0
+                    },
+                    "answer": {
+                        "type": "string",
+                        "maxLength": 1000,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "answer",
+                    "correctForm",
+                    "phrase",
+                    "sentence"
+                ]
+            },
+            "ReviewedPracticeAnswer": {
+                "type": "object",
+                "properties": {
+                    "accepted": {
+                        "type": "boolean"
+                    },
+                    "feedback": {
+                        "type": "string"
                     }
                 }
             },
@@ -6438,6 +6656,43 @@
                     },
                     "sabotage": {
                         "type": "boolean"
+                    }
+                }
+            },
+            "FindUsedPhrasesRequest": {
+                "type": "object",
+                "properties": {
+                    "conversationId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "message": {
+                        "type": "string",
+                        "maxLength": 5000,
+                        "minLength": 0
+                    },
+                    "phrases": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "maxItems": 100,
+                        "minItems": 0
+                    }
+                },
+                "required": [
+                    "message",
+                    "phrases"
+                ]
+            },
+            "UsedPhrases": {
+                "type": "object",
+                "properties": {
+                    "usedPhrases": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
                     }
                 }
             },

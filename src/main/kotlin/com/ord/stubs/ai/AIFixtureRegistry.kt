@@ -42,6 +42,21 @@ class AIFixtureRegistry {
             resourcePath = "stubs/ai/openai/conversation/CONVERSATION_GENERATE_INTERLOCUTOR.json",
         ),
         AIFixtureEntry(
+            operationKey = AiProviderUsageOperationType.Conversation.SUGGEST_REPLIES,
+            type = AIFixtureType.STRUCTURED,
+            resourcePath = "stubs/ai/openai/conversation/CONVERSATION_SUGGEST_REPLIES.json",
+        ),
+        AIFixtureEntry(
+            operationKey = AiProviderUsageOperationType.Conversation.REVIEW_PRACTICE_ANSWER,
+            type = AIFixtureType.STRUCTURED,
+            resourcePath = "stubs/ai/openai/conversation/CONVERSATION_REVIEW_PRACTICE_ANSWER.json",
+        ),
+        AIFixtureEntry(
+            operationKey = AiProviderUsageOperationType.Conversation.FIND_USED_PHRASES,
+            type = AIFixtureType.STRUCTURED,
+            resourcePath = "stubs/ai/openai/conversation/CONVERSATION_FIND_USED_PHRASES.json",
+        ),
+        AIFixtureEntry(
             operationKey = AiProviderUsageOperationType.AIExplainer.EXPLAIN_PHRASE,
             type = AIFixtureType.STRING_STREAM,
             resourcePath = "stubs/ai/openai/ai_explainer/AI_EXPLAINER_EXPLAIN_PHRASE.stream.json",

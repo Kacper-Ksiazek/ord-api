@@ -2,10 +2,16 @@ package com.ord.testing_utils.api.clients
 
 import com.ord.features.conversation.api.facades.helpers.ai_responses.AIMessageLearningTips
 import com.ord.features.conversation.api.facades.helpers.ai_responses.ConversationUserMessageAnalysisPayload
+import com.ord.features.conversation.api.facades.helpers.ai_responses.ReviewedPracticeAnswer
+import com.ord.features.conversation.api.facades.helpers.ai_responses.SuggestedConversationReplies
+import com.ord.features.conversation.api.facades.helpers.ai_responses.UsedPhrases
 import com.ord.features.conversation.api.requests.CreateAIConversationMessageRequest
+import com.ord.features.conversation.api.requests.FindUsedPhrasesRequest
 import com.ord.features.conversation.api.requests.GetAnalysisForUserConversationMessageRequest
 import com.ord.features.conversation.api.requests.GetLearningTipsForAIMessageRequest
+import com.ord.features.conversation.api.requests.ReviewPracticeAnswerRequest
 import com.ord.features.conversation.api.requests.SaveUserConversationMessageRequest
+import com.ord.features.conversation.api.requests.SuggestConversationRepliesRequest
 import com.ord.features.conversation.models.conversation_message.ConversationMessageDTO
 import com.ord.testing_utils.api.APITestClient
 import com.ord.testing_utils.api.dto.APIClientResponse
@@ -99,6 +105,42 @@ class OngoingConversationAPIClient(
             body = body,
             user = user,
             responseBodyType = object : ParameterizedTypeReference<AIMessageLearningTips>() {}
+        )
+    }
+
+    fun suggestReplies(
+        body: SuggestConversationRepliesRequest,
+        user: MockedAuthenticatedUser? = null
+    ): APIClientResponse<SuggestedConversationReplies?> {
+        return post(
+            url = "$baseUrl/user/suggest-replies",
+            body = body,
+            user = user,
+            responseBodyType = object : ParameterizedTypeReference<SuggestedConversationReplies>() {}
+        )
+    }
+
+    fun reviewPracticeAnswer(
+        body: ReviewPracticeAnswerRequest,
+        user: MockedAuthenticatedUser? = null
+    ): APIClientResponse<ReviewedPracticeAnswer?> {
+        return post(
+            url = "$baseUrl/user/review-practice-answer",
+            body = body,
+            user = user,
+            responseBodyType = object : ParameterizedTypeReference<ReviewedPracticeAnswer>() {}
+        )
+    }
+
+    fun findUsedPhrases(
+        body: FindUsedPhrasesRequest,
+        user: MockedAuthenticatedUser? = null
+    ): APIClientResponse<UsedPhrases?> {
+        return post(
+            url = "$baseUrl/user/find-used-phrases",
+            body = body,
+            user = user,
+            responseBodyType = object : ParameterizedTypeReference<UsedPhrases>() {}
         )
     }
 }

@@ -4,13 +4,20 @@ import com.ord.config.OpenApiSecurity
 
 import com.ord.core.auth.annotations.AuthenticatedUser
 import com.ord.core.user.model.UserDTO
+import com.ord.features.conversation.api.facades.ConversationPracticeFacade
 import com.ord.features.conversation.api.facades.OngoingConversationFacade
 import com.ord.features.conversation.api.facades.helpers.ai_responses.AIMessageLearningTips
 import com.ord.features.conversation.api.facades.helpers.ai_responses.ConversationUserMessageAnalysisPayload
+import com.ord.features.conversation.api.facades.helpers.ai_responses.ReviewedPracticeAnswer
+import com.ord.features.conversation.api.facades.helpers.ai_responses.SuggestedConversationReplies
+import com.ord.features.conversation.api.facades.helpers.ai_responses.UsedPhrases
 import com.ord.features.conversation.api.requests.CreateAIConversationMessageRequest
+import com.ord.features.conversation.api.requests.FindUsedPhrasesRequest
 import com.ord.features.conversation.api.requests.GetAnalysisForUserConversationMessageRequest
 import com.ord.features.conversation.api.requests.GetLearningTipsForAIMessageRequest
+import com.ord.features.conversation.api.requests.ReviewPracticeAnswerRequest
 import com.ord.features.conversation.api.requests.SaveUserConversationMessageRequest
+import com.ord.features.conversation.api.requests.SuggestConversationRepliesRequest
 import com.ord.features.conversation.models.conversation_message.ConversationMessageDTO
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
@@ -34,7 +41,8 @@ import java.util.*
 )
 @SecurityRequirement(name = OpenApiSecurity.AUTH_COOKIE)
 class OngoingConversationController(
-    private val ongoingConversationFacade: OngoingConversationFacade
+    private val ongoingConversationFacade: OngoingConversationFacade,
+    private val conversationPracticeFacade: ConversationPracticeFacade
 ) {
     @PostMapping("/ai/initialize", produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
     @Operation(
@@ -200,4 +208,105 @@ class OngoingConversationController(
     ): Mono<ResponseEntity<ConversationUserMessageAnalysisPayload>> =
         ongoingConversationFacade.generateAnalysisForUserMessage(user.id, body)
 
+    @PostMapping("/user/suggest-replies")
+    @Operation(
+        summary = "Suggest how to continue the conversation",
+        description = "Generate three different replies the user could send next. Nothing is saved."
+    )
+    @ApiResponses(
+        value = [
+            ApiResponse(
+                responseCode = "200",
+                description = "Replies suggested successfully"
+            ),
+            ApiResponse(
+                responseCode = "404",
+                description = "Conversation not found",
+                content = [Content()]
+            ),
+            ApiResponse(
+                responseCode = "400",
+                description = "Invalid request data",
+                content = [Content()]
+            ),
+            ApiResponse(
+                responseCode = "401",
+                description = "Unauthorized",
+                content = [Content()]
+            )
+        ]
+    )
+    fun suggestReplies(
+        @Parameter(hidden = true) @AuthenticatedUser user: UserDTO,
+        @Valid @RequestBody body: SuggestConversationRepliesRequest
+    ): Mono<ResponseEntity<SuggestedConversationReplies>> =
+        conversationPracticeFacade.suggestReplies(user.id, body)
+
+    @PostMapping("/user/review-practice-answer")
+    @Operation(
+        summary = "Review a corrected mistake",
+        description = "Check whether the user fixed a mistake from their own message, accepting any correct version. Nothing is saved."
+    )
+    @ApiResponses(
+        value = [
+            ApiResponse(
+                responseCode = "200",
+                description = "Answer reviewed successfully"
+            ),
+            ApiResponse(
+                responseCode = "404",
+                description = "Conversation not found",
+                content = [Content()]
+            ),
+            ApiResponse(
+                responseCode = "400",
+                description = "Invalid request data",
+                content = [Content()]
+            ),
+            ApiResponse(
+                responseCode = "401",
+                description = "Unauthorized",
+                content = [Content()]
+            )
+        ]
+    )
+    fun reviewPracticeAnswer(
+        @Parameter(hidden = true) @AuthenticatedUser user: UserDTO,
+        @Valid @RequestBody body: ReviewPracticeAnswerRequest
+    ): Mono<ResponseEntity<ReviewedPracticeAnswer>> =
+        conversationPracticeFacade.reviewPracticeAnswer(user.id, body)
+
+    @PostMapping("/user/find-used-phrases")
+    @Operation(
+        summary = "Find used phrases",
+        description = "Find which of the given phrases the user used in a message, in any grammatical form. Nothing is saved."
+    )
+    @ApiResponses(
+        value = [
+            ApiResponse(
+                responseCode = "200",
+                description = "Phrases checked successfully"
+            ),
+            ApiResponse(
+                responseCode = "404",
+                description = "Conversation not found",
+                content = [Content()]
+            ),
+            ApiResponse(
+                responseCode = "400",
+                description = "Invalid request data",
+                content = [Content()]
+            ),
+            ApiResponse(
+                responseCode = "401",
+                description = "Unauthorized",
+                content = [Content()]
+            )
+        ]
+    )
+    fun findUsedPhrases(
+        @Parameter(hidden = true) @AuthenticatedUser user: UserDTO,
+        @Valid @RequestBody body: FindUsedPhrasesRequest
+    ): Mono<ResponseEntity<UsedPhrases>> =
+        conversationPracticeFacade.findUsedPhrases(user.id, body)
 }
