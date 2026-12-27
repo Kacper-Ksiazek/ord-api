@@ -3,6 +3,7 @@ package com.ord.features.game.variants.shared.enums
 import com.ord.features.game.model.ongoing_game.enums.GameDifficulty
 import com.ord.features.game.model.ongoing_game.extensions.getNumberOfAllowedMistakes
 import com.ord.shared.annotations.ExportToOpenAPI
+import com.ord.shared.extensions.editDistanceTo
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 
@@ -20,25 +21,28 @@ enum class WordAnswerScore(
 
     companion object {
         /**
-         * Returns the points for the user answer based on the correctness of the answer and the difficulty of the game.
-         * The points are returned as a pair of the correct word and received points.
+         * Scores the user answer by the number of mistakes (wrong, missing or extra letters) and the game difficulty.
+         * Case and surrounding whitespace are ignored; a blank answer is always [INCORRECT].
+         *
+         * An answer is [HALF_CORRECT] only when fewer than half of the expected letters are mistaken. Otherwise
+         * the allowed mistakes would accept unrelated answers to very short words, like "no" for "go".
          */
         fun reviewUserAnswer(
             userAnswer: String?,
             expectedAnswer: String,
             difficulty: GameDifficulty
         ): WordAnswerScore {
-            if (userAnswer == null) {
+            if (userAnswer.isNullOrBlank()) {
                 return INCORRECT
             }
 
-            // Compare two words letter by letter and count the number of non-matching letters
-            val incorrectLettersCount = (expectedAnswer.lowercase() zip userAnswer.lowercase())
-                .count { (correctChar, userChar) -> correctChar != userChar }
+            val expected = expectedAnswer.trim().lowercase()
+            val mistakesCount = expected.editDistanceTo(userAnswer.trim().lowercase())
 
             return when {
-                incorrectLettersCount == 0 -> CORRECT
-                incorrectLettersCount <= difficulty.getNumberOfAllowedMistakes() -> HALF_CORRECT
+                mistakesCount == 0 -> CORRECT
+                mistakesCount * 2 >= expected.length -> INCORRECT
+                mistakesCount <= difficulty.getNumberOfAllowedMistakes() -> HALF_CORRECT
                 else -> INCORRECT
             }
         }
