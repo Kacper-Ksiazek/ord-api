@@ -18,6 +18,16 @@ interface OngoingGameService : UserResourceService<OngoingGameEntity> {
         work: () -> Mono<T>
     ): Mono<T>
 
+    /**
+     * Locks the game and gives [work] its current state in one transaction, so concurrent changes of the same
+     * game wait for each other. Fails with 404 when the game is gone. Never call an external service in [work].
+     */
+    fun <T : Any> lockAndRun(
+        ongoingGameId: UUID,
+        userId: UUID,
+        work: (OngoingGameEntity) -> Mono<T>
+    ): Mono<T>
+
     fun completeGame(
         ongoingGame: OngoingGameDTO<*>,
         score: Int,

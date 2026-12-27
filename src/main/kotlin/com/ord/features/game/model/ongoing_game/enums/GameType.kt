@@ -6,5 +6,6 @@ import com.ord.shared.annotations.ExportToOpenAPI
 enum class GameType {
     WORDS_TYPING,
     CROSSWORD,
-    SENTENCES_WRITING
+    SENTENCES_WRITING,
+    CONVERSATION_ROUND
 }

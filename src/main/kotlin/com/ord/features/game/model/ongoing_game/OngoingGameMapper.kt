@@ -3,6 +3,7 @@ import com.ord.shared.utils.OrdJsonMapper
 
 import com.ord.core.user.model.UserMapper
 import com.ord.features.game.model.ongoing_game.enums.GameType
+import com.ord.features.game.model.ongoing_game.json.ConversationRoundProperAnswers
 import com.ord.features.game.model.ongoing_game.json.CrosswordProperAnswers
 import com.ord.features.game.model.ongoing_game.json.WordsTypingProperAnswers
 import tools.jackson.core.type.TypeReference
@@ -36,11 +37,16 @@ class OngoingGameMapper(
         return entity.convertToCertainDTO(object : TypeReference<SentencesWritingProperAnswers>() {})
     }
 
+    fun toConversationRoundDTO(entity: OngoingGameEntity): OngoingConversationRoundGameDTO {
+        return entity.convertToCertainDTO(object : TypeReference<ConversationRoundProperAnswers>() {})
+    }
+
     fun toDTO(entity: OngoingGameEntity): OngoingGameDTO<*> {
         return when (entity.type) {
             GameType.CROSSWORD -> toCrosswordDTO(entity)
             GameType.WORDS_TYPING -> toWordsTypingDTO(entity)
             GameType.SENTENCES_WRITING -> toSentencesWritingDTO(entity)
+            GameType.CONVERSATION_ROUND -> toConversationRoundDTO(entity)
         }
     }
 
