@@ -7,6 +7,12 @@ import com.ord.core.word.api.ai.responses.openai.OpenAIGrammar
 import com.ord.core.word.api.ai.responses.openai.OpenAIPronunciation
 import com.ord.core.word.models.word.enums.WordExtraMark
 import com.ord.core.word.models.word.enums.WordType
+import com.ord.exceptions.REST.BadGatewayException
+import com.ord.features.game.variants.conversation_round.ai.dto.openai.OpenAIConversationRoundCards
+import com.ord.features.game.variants.conversation_round.ai.dto.openai.OpenAIConversationRoundReview
+import com.ord.features.game.variants.conversation_round.ai.dto.openai.OpenAISameRuleCard
+import com.ord.features.game.variants.conversation_round.ai.dto.openai.OpenAISayItBetterCard
+import com.ord.features.game.variants.shared.enums.WordAnswerScore
 import com.ord.features.game.variants.crossword.ai.dto.openai.OpenAICrossword
 import com.ord.features.game.variants.crossword.ai.dto.openai.OpenAICrosswordQuestion
 import com.ord.features.game.variants.sentences_writing.ai.dto.generate.openai.OpenAISentencesWritingGame
@@ -24,6 +30,10 @@ import com.ord.stubs.ai.dto.ArrayStreamFixture
 class AIFixtureDynamicBuilder(
     private val fixtureLoader: AIFixtureLoader,
 ) {
+    companion object {
+        const val AI_FAILURE_MARKER = "stub-ai-failure"
+    }
+
     fun buildArrayStream(operationKey: String, prompt: String): ArrayStreamFixture? {
         if (!AIFixtureRegistryDynamicKeys.isDynamic(operationKey)) return null
 
@@ -60,6 +70,12 @@ class AIFixtureDynamicBuilder(
 
             AiProviderUsageOperationType.Game.Review.SENTENCES_WRITING ->
                 buildSentencesWritingReview(prompt)
+
+            AiProviderUsageOperationType.Game.Generate.CONVERSATION_ROUND ->
+                buildConversationRound(prompt)
+
+            AiProviderUsageOperationType.Game.Review.CONVERSATION_ROUND ->
+                buildConversationRoundReview(prompt)
 
             else -> null
         }
@@ -213,6 +229,42 @@ class AIFixtureDynamicBuilder(
         )
     }
 
+    private fun buildConversationRound(prompt: String): OpenAIConversationRoundCards {
+        failWhenRequested(prompt)
+
+        return OpenAIConversationRoundCards(
+            sayItBetter = OpenAISayItBetterCard(
+                sentenceNumber = if (AIPromptParsingUtils.hasConversationRoundSentences(prompt)) 1 else 0,
+                betterVersion = "Stub: a richer version of the same thought.",
+            ),
+            sameRule = OpenAISameRuleCard(
+                mistakeNumber = if (AIPromptParsingUtils.hasConversationRoundMistakes(prompt)) 1 else 0,
+                rule = "Stub: one line about the rule.",
+                situation = "Stub: tell a friend about your morning.",
+                exampleAnswer = "Stub: an example sentence that uses the rule.",
+            ),
+        )
+    }
+
+    private fun buildConversationRoundReview(prompt: String): OpenAIConversationRoundReview {
+        failWhenRequested(prompt)
+        val answer = AIPromptParsingUtils.parseConversationRoundAnswer(prompt)
+
+        return OpenAIConversationRoundReview(
+            score = when {
+                "stub-incorrect" in answer -> WordAnswerScore.INCORRECT
+                "stub-half-correct" in answer -> WordAnswerScore.HALF_CORRECT
+                else -> WordAnswerScore.CORRECT
+            },
+            feedback = "Stub: that works well.",
+        )
+    }
+
+    /** Lets a test ask for an AI failure through the learner's text. */
+    private fun failWhenRequested(prompt: String) {
+        if (AI_FAILURE_MARKER in prompt) throw BadGatewayException("Stub AI failure requested by the prompt")
+    }
+
     private fun resolveWordType(word: String): WordType = when (word.lowercase()) {
         "verbose" -> WordType.ADJECTIVE
         "meeting", "library" -> WordType.NOUN
@@ -235,6 +287,8 @@ private object AIFixtureRegistryDynamicKeys {
         AiProviderUsageOperationType.Game.Generate.WORDS_TYPING,
         AiProviderUsageOperationType.Game.Generate.SENTENCES_WRITING,
         AiProviderUsageOperationType.Game.Review.SENTENCES_WRITING,
+        AiProviderUsageOperationType.Game.Generate.CONVERSATION_ROUND,
+        AiProviderUsageOperationType.Game.Review.CONVERSATION_ROUND,
     )
 
     fun isDynamic(operationKey: String): Boolean = operationKey in dynamicKeys

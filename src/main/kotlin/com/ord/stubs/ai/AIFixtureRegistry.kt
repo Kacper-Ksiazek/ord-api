@@ -125,6 +125,18 @@ class AIFixtureRegistry {
             resourcePath = "",
         ),
         AIFixtureEntry(
+            operationKey = AiProviderUsageOperationType.Game.Generate.CONVERSATION_ROUND,
+            type = AIFixtureType.STRUCTURED,
+            isDynamic = true,
+            resourcePath = "",
+        ),
+        AIFixtureEntry(
+            operationKey = AiProviderUsageOperationType.Game.Review.CONVERSATION_ROUND,
+            type = AIFixtureType.STRUCTURED,
+            isDynamic = true,
+            resourcePath = "",
+        ),
+        AIFixtureEntry(
             operationKey = AiProviderUsageOperationType.Game.Generate.CROSSWORD,
             type = AIFixtureType.STRUCTURED,
             isDynamic = true,

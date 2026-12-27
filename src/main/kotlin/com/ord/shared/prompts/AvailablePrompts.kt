@@ -10,6 +10,8 @@ import com.ord.shared.prompts.structured_outputs.features.conversation.reviewedP
 import com.ord.shared.prompts.structured_outputs.features.conversation.reviewedUserConversationMessageSchema
 import com.ord.shared.prompts.structured_outputs.features.conversation.suggestedConversationRepliesSchema
 import com.ord.shared.prompts.structured_outputs.features.conversation.usedPhrasesSchema
+import com.ord.shared.prompts.structured_outputs.features.games.conversationRoundGenerateSchema
+import com.ord.shared.prompts.structured_outputs.features.games.conversationRoundReviewSchema
 import com.ord.shared.prompts.structured_outputs.features.games.crosswordGenerateSchema
 import com.ord.shared.prompts.structured_outputs.features.games.sentencesWritingGenerateSchema
 import com.ord.shared.prompts.structured_outputs.features.games.sentencesWritingReviewSchema
@@ -65,6 +67,14 @@ enum class AvailablePrompts(
     GAMES_REVIEW_SENTENCES_WRITING(
         resourcePath = "games/review_sentences_writing_game.md",
         structuredOutput = sentencesWritingReviewSchema
+    ),
+    GAMES_GENERATE_CONVERSATION_ROUND(
+        resourcePath = "games/generate_conversation_round.md",
+        structuredOutput = conversationRoundGenerateSchema
+    ),
+    GAMES_REVIEW_CONVERSATION_ROUND(
+        resourcePath = "games/review_conversation_round_answer.md",
+        structuredOutput = conversationRoundReviewSchema
     ),
 
     WORDS_GENERATE_MANUAL(
