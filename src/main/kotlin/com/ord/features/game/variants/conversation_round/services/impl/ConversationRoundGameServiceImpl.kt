@@ -67,12 +67,16 @@ class ConversationRoundGameServiceImpl(
                         mistakes = plan.sameRuleMistakes,
                         sentences = plan.plainSentences
                     )
+                    .map { aiCards -> plan.complete(aiCards) }
                     .onErrorResume { error ->
+                        val storedCards = plan.complete(emptyList())
+                        // Too short only because of the AI: the learner should see its error and try again
+                        if (storedCards.size < ConversationRound.MIN_CARDS) return@onErrorResume Mono.error(error)
+
                         logger.warn("Conversation round starts without AI cards: {}", error.message)
-                        Mono.just(emptyList())
+                        Mono.just(storedCards)
                     }
-                    .flatMap { aiCards ->
-                        val cards = plan.complete(aiCards)
+                    .flatMap { cards ->
                         if (cards.size < ConversationRound.MIN_CARDS) return@flatMap notEnoughCards()
 
                         ongoingGameService.save(

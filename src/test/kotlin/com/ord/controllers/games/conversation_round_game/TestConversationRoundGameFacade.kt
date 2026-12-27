@@ -227,6 +227,20 @@ class TestConversationRoundGameFacade @Autowired constructor(
         }
 
         @Test
+        fun `502 - should report the AI failure when there are fewer than 3 cards without the AI`() {
+            val user = mockAuthenticatedUser()
+            val conversationId = seedConversation(
+                userId = user.userInfo.id,
+                userMessage = TestData.AI_FAILURE_USER_MESSAGE,
+                vocabularyTips = emptySet(),
+                phraseTips = emptySet()
+            )
+
+            start(user, conversationId).status shouldBe HttpStatus.BAD_GATEWAY
+            ongoingGameRepository.findAllByUserId(user.userInfo.id).collectList().block()!!.shouldBeEmpty()
+        }
+
+        @Test
         fun `400 - should reject too many card keys`() {
             val user = mockAuthenticatedUser()
             val tooManyKeys = List(1001) { "key-$it" }.toSet()

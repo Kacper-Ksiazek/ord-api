@@ -3,6 +3,7 @@ package com.ord.features.game.variants.conversation_round.ai
 import com.ord.config.GamesConfig.ConversationRound
 import com.ord.core.ai_provider_usage.models.AiProviderUsageOperationType
 import com.ord.core.langugae_proficiency.service.LanguageProficiencyService
+import com.ord.exceptions.REST.BadGatewayException
 import com.ord.features.conversation.models.conversation.ConversationDTO
 import com.ord.features.game.model.ongoing_game.json.ConversationRoundStoredCard
 import com.ord.features.game.variants.conversation_round.ai.dto.openai.OpenAIConversationRoundCards
@@ -55,7 +56,10 @@ class ConversationRoundAIGenerateService(
                     validateResponseBody = { it != null && isUsable(it, mistakes, sentences) }
                 )
             }
-            .timeout(ConversationRound.AI_CARDS_TIMEOUT)
+            .timeout(
+                ConversationRound.AI_CARDS_TIMEOUT,
+                Mono.error(BadGatewayException("AI service did not prepare the cards in time. Please try again."))
+            )
             .map { toCards(it, mistakes, sentences) }
     }
 

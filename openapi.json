@@ -1334,6 +1334,9 @@
                     "404": {
                         "description": "Conversation not found"
                     },
+                    "502": {
+                        "description": "The AI cards failed and there are fewer than 3 cards without them. The same request can be sent again"
+                    },
                     "401": {
                         "description": "Unauthorized"
                     }

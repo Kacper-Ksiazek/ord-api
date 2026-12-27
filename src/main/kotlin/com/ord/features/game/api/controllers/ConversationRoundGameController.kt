@@ -56,6 +56,11 @@ class ConversationRoundGameController(
             content = [Content()]
         ),
         ApiResponse(
+            responseCode = "502",
+            description = "The AI cards failed and there are fewer than 3 cards without them. The same request can be sent again",
+            content = [Content()]
+        ),
+        ApiResponse(
             responseCode = "401",
             description = "Unauthorized",
             content = [Content()]
