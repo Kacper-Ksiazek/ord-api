@@ -225,6 +225,11 @@ class OngoingConversationController(
                 content = [Content()]
             ),
             ApiResponse(
+                responseCode = "502",
+                description = "The AI answer could not be used, nothing was saved",
+                content = [Content()]
+            ),
+            ApiResponse(
                 responseCode = "400",
                 description = "Invalid request data",
                 content = [Content()]
@@ -259,6 +264,11 @@ class OngoingConversationController(
                 content = [Content()]
             ),
             ApiResponse(
+                responseCode = "502",
+                description = "The AI answer could not be used, nothing was saved",
+                content = [Content()]
+            ),
+            ApiResponse(
                 responseCode = "400",
                 description = "Invalid request data",
                 content = [Content()]
@@ -290,6 +300,11 @@ class OngoingConversationController(
             ApiResponse(
                 responseCode = "404",
                 description = "Conversation not found",
+                content = [Content()]
+            ),
+            ApiResponse(
+                responseCode = "502",
+                description = "The AI answer could not be used, nothing was saved",
                 content = [Content()]
             ),
             ApiResponse(

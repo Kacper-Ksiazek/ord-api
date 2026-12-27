@@ -119,6 +119,23 @@ class TestConversationPracticeFacade @Autowired constructor(
             response.body!!.usedPhrases shouldBe listOf("gravitate towards")
             assertAiProviderUsageLogCreated(user.userInfo.id, "CONVERSATION_FIND_USED_PHRASES")
         }
+
+        @Test
+        fun `200 - blank and too long phrases should be skipped`() {
+            val user = mockAuthenticatedUser()
+            val conversation = createConversation(user)
+            val oddPhrases = listOf("", "  ", "a".repeat(201))
+
+            with(ongoingConversationAPIClient.findUsedPhrases(usedPhrasesRequest(conversation.id, oddPhrases), user)) {
+                status shouldBe HttpStatus.OK
+                body!!.usedPhrases shouldBe emptyList()
+            }
+            assertAiProviderUsageLogNotCreated(user.userInfo.id, "CONVERSATION_FIND_USED_PHRASES")
+
+            ongoingConversationAPIClient
+                .findUsedPhrases(usedPhrasesRequest(conversation.id, oddPhrases + "gravitate towards"), user)
+                .body!!.usedPhrases shouldBe listOf("gravitate towards")
+        }
     }
 
     @Nested

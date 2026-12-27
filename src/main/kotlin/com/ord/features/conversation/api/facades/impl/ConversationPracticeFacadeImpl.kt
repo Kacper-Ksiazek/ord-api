@@ -32,6 +32,7 @@ class ConversationPracticeFacadeImpl(
 ) : ConversationPracticeFacade {
     companion object {
         private const val SUGGESTED_REPLIES_COUNT = 3
+        private const val MAX_PHRASE_LENGTH = 200
     }
 
     override fun suggestReplies(
@@ -114,15 +115,20 @@ class ConversationPracticeFacadeImpl(
         userId: UUID,
         body: FindUsedPhrasesRequest
     ): Mono<ResponseEntity<UsedPhrases>> {
+        // The app sends the phrases of the stored tips as they are, so an odd one is skipped instead of failing the request
+        val phrases = body.phrases.filter { it.isNotBlank() && it.length <= MAX_PHRASE_LENGTH }
+
         return conversationService
             .findByIdOrFail(body.conversationId, userId)
             .flatMap { conversation ->
+                if (phrases.isEmpty()) return@flatMap Mono.just(UsedPhrases(usedPhrases = emptyList()))
+
                 val prompt = Prompt(
                     variant = AvailablePrompts.CONVERSATION_FIND_USED_PHRASES,
                     params = mapOf(
                         "language" to conversation.language.toString(),
                         "message" to body.message,
-                        "phrases" to body.phrases.toParamString(tabulated = true)
+                        "phrases" to phrases.toParamString(tabulated = true)
                     )
                 )
 
@@ -135,7 +141,7 @@ class ConversationPracticeFacadeImpl(
             }
             .map { found ->
                 // The model may rephrase an item; only phrases that were asked about are returned
-                ResponseEntity.ok(UsedPhrases(usedPhrases = body.phrases.filter { it in found.usedPhrases }))
+                ResponseEntity.ok(UsedPhrases(usedPhrases = phrases.filter { it in found.usedPhrases }))
             }
     }
 }

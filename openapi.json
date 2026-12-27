@@ -1760,6 +1760,9 @@
                     "404": {
                         "description": "Conversation not found"
                     },
+                    "502": {
+                        "description": "The AI answer could not be used, nothing was saved"
+                    },
                     "401": {
                         "description": "Unauthorized"
                     }
@@ -1861,6 +1864,9 @@
                     "404": {
                         "description": "Conversation not found"
                     },
+                    "502": {
+                        "description": "The AI answer could not be used, nothing was saved"
+                    },
                     "401": {
                         "description": "Unauthorized"
                     }
@@ -1954,6 +1960,9 @@
                     },
                     "404": {
                         "description": "Conversation not found"
+                    },
+                    "502": {
+                        "description": "The AI answer could not be used, nothing was saved"
                     },
                     "401": {
                         "description": "Unauthorized"
