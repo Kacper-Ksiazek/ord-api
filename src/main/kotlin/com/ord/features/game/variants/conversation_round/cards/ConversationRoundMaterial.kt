@@ -120,7 +120,7 @@ private fun createGapCards(message: ConversationAIMessageDTO): List<Conversation
 }
 
 private fun createGapCard(message: ConversationAIMessageDTO, tip: Tip): ConversationRoundStoredCard? {
-    val hint = maskAnswer(stripMarkdownEmphasis(tip.meaning), tip.phrase).trim()
+    val hint = maskAnswer(stripMarkdownEmphasis(tip.meaning).trim(), tip.phrase) ?: return null
     if (tip.phrase.none { it.isLetter() } || hint.none { it.isLetter() }) return null
 
     val aiMessage = stripMarkdownEmphasis(message.content)
@@ -141,12 +141,17 @@ private fun createGapCard(message: ConversationAIMessageDTO, tip: Tip): Conversa
     )
 }
 
-/** Null when the phrase is missing, or when the rest of the sentence would give it away. */
+/**
+ * Null when the phrase is missing, when it is a complete sentence with nothing around it to guess it from, or when the
+ * rest would give it away.
+ */
 private fun cutOut(sentence: String, phrase: String): Pair<String, String>? {
     val range = findWholePhrase(sentence, phrase, ignoreCase = true).singleOrNull() ?: return null
-    val rest = sentence.removeRange(range)
+    val ownSentence = sentenceRangeAround(sentence, range)
+    val context = sentence.substring(ownSentence.first, range.first) +
+            sentence.substring(range.last + 1, ownSentence.last + 1)
 
-    if (rest.none { it.isLetter() } || containsAnyFormOf(rest, phrase)) return null
+    if (context.none { it.isLetter() } || containsAnyFormOf(sentence.removeRange(range), phrase)) return null
 
     return sentence.replaceRange(range, CONVERSATION_ROUND_GAP) to phrase
 }

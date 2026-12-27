@@ -12,8 +12,16 @@ private val WHITESPACE = Regex("""\s+""")
 private val DIACRITICS = Regex("""\p{M}+""")
 private val MARKDOWN_EMPHASIS = Regex("""\*+|_{2,}""")
 
-/** Words shorter than this are too common to give an answer away, e.g. "of" or "the". */
+/** Shorter words are too common to recognise a phrase by, e.g. "of" or "the". */
 private const val MIN_TELLING_WORD_LENGTH = 4
+
+/**
+ * In a phrase of several words only longer ones are distinctive. The function words of the taught languages are mostly
+ * shorter, e.g. "what" or "been", so no list of them per language is needed.
+ */
+private const val MIN_DISTINCTIVE_WORD_LENGTH = 5
+
+private val NEIGHBOURING_GAPS = Regex("""$CONVERSATION_ROUND_GAP(\s+$CONVERSATION_ROUND_GAP)+""")
 
 fun stripMarkdownEmphasis(text: String): String = text.replace(MARKDOWN_EMPHASIS, "")
 
@@ -52,32 +60,44 @@ fun findWholePhrase(text: String, phrase: String, ignoreCase: Boolean = false): 
     return Regex(before + Regex.escape(phrase) + after, options).findAll(text).map { it.range }.toList()
 }
 
-/** True when [text] contains a word of [answer] in any form that starts the same, e.g. "neglected" for "neglect". */
+/** True when [text] contains a distinctive word of [answer] in any form that starts the same, e.g. "neglected" for "neglect". */
 fun containsAnyFormOf(text: String, answer: String): Boolean = WORD.findAll(text).any { it.value.isFormOf(answer) }
 
 /** True when all telling words of [answer] can be read in [text]. */
 fun revealsWholePhrase(text: String, answer: String): Boolean {
-    val telling = tellingWords(answer)
-    if (telling.none { it.length >= MIN_TELLING_WORD_LENGTH }) {
-        return findWholePhrase(text, answer, ignoreCase = true).isNotEmpty()
-    }
+    val telling = wordsOf(answer).filter { it.length >= MIN_TELLING_WORD_LENGTH }
+    if (telling.isEmpty()) return findWholePhrase(text, answer, ignoreCase = true).isNotEmpty()
 
     return telling.all { containsAnyFormOf(text, it) }
 }
 
-/** Replaces every word of [answer], in any form, so a definition can be shown as a hint. */
-fun maskAnswer(text: String, answer: String): String =
-    text.replace(WORD) { if (it.value.isFormOf(answer)) CONVERSATION_ROUND_GAP else it.value }
+/**
+ * Hides [answer] in a definition, so the definition can be shown as a hint: the whole phrase, and its distinctive words
+ * in any form. Null when that takes more than one gap, because such a hint is hard to read.
+ */
+fun maskAnswer(text: String, answer: String): String? {
+    val withoutPhrase = findWholePhrase(text, answer.trimEnd('.', '!', '?'), ignoreCase = true)
+        .reversed()
+        .fold(text) { masked, range -> masked.replaceRange(range, CONVERSATION_ROUND_GAP) }
+    val masked = withoutPhrase
+        .replace(WORD) { if (it.value.isFormOf(answer)) CONVERSATION_ROUND_GAP else it.value }
+        .replace(NEIGHBOURING_GAPS, CONVERSATION_ROUND_GAP)
+
+    return masked.takeIf { it.split(CONVERSATION_ROUND_GAP).size <= 2 }
+}
 
 private fun String.isFormOf(answer: String): Boolean {
     val word = comparable(this)
-    return tellingWords(answer).any { if (it.length < 3) word == it else word.startsWith(stem(it)) }
+    return distinctiveWords(answer).any { if (it.length < 3) word == it else word.startsWith(stem(it)) }
 }
 
-private fun tellingWords(answer: String): List<String> {
-    val words = WORD.findAll(comparable(answer)).map { it.value }.toList()
-    return words.filter { it.length >= MIN_TELLING_WORD_LENGTH }.ifEmpty { words }
+/** May be empty: a phrase like "what have you been up to" is recognised only as a whole. */
+private fun distinctiveWords(answer: String): List<String> {
+    val words = wordsOf(answer)
+    return if (words.size == 1) words else words.filter { it.length >= MIN_DISTINCTIVE_WORD_LENGTH }
 }
+
+private fun wordsOf(text: String): List<String> = WORD.findAll(comparable(text)).map { it.value }.toList()
 
 /** A rough stem that works for every language of the app without a dictionary. */
 private fun stem(word: String): String =

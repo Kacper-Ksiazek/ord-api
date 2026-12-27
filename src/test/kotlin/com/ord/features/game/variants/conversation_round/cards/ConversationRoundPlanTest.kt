@@ -168,6 +168,40 @@ class ConversationRoundPlanTest {
     }
 
     @Test
+    fun `common words of a phrase stay readable in the hint`() {
+        val meaning = "A casual way to ask someone about their recent activities or experiences, " +
+                "showing friendly interest in what they've been doing."
+
+        val card = material(
+            tips = listOf(tip("What have you been up to?", meaning, "So, **what have you been up to?**"))
+        ).gapCards.single()
+
+        card.sentence shouldBe "So, ___"
+        card.hint shouldBe meaning
+        card.reviewWithoutAI("what have you been up to")?.score shouldBe WordAnswerScore.CORRECT
+    }
+
+    @Test
+    fun `a phrase that is a complete sentence on its own is skipped`() {
+        material(
+            aiMessage = "Hey! Long time no see. What have you been up to?",
+            tips = listOf(tip("What have you been up to?", "A casual question", "Hey! Long time no see. What have you been up to?"))
+        ).gapCards.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a hint hides the whole phrase and its distinctive words with at most one gap`() {
+        maskAnswer("What have you been up to is a casual question.", "What have you been up to?") shouldBe
+                "___ is a casual question."
+        maskAnswer("Breaking the tension when people meet", "break the ice") shouldBe "___ the tension when people meet"
+        maskAnswer("to be gravitating towards something", "gravitate towards") shouldBe "to be ___ something"
+        maskAnswer("a relaxing thing helps you relax", "relax") shouldBe null
+
+        material(tips = listOf(tip("relax", "a relaxing thing helps you relax", "I relax at home."))).gapCards
+            .shouldBeEmpty()
+    }
+
+    @Test
     fun `cards that give each other away are not in one round`() {
         val material = material(
             tips = listOf(
