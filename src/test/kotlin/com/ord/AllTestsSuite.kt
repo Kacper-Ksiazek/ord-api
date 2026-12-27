@@ -11,6 +11,7 @@ import com.ord.utils.TestEnumUtils
 import com.ord.utils.TestStringUtils
 import com.ord.features.conversation.models.conversation.RecencyBucketCalculatorTest
 import com.ord.features.conversation.models.conversation_activity.ConversationActivityCalculatorTest
+import com.ord.features.game.variants.conversation_round.cards.ConversationRoundPlanTest
 import com.ord.features.progress.model.LevelProgressTest
 import com.ord.features.progress.model.StreakSummaryTest
 import com.ord.core.word.models.word_progress.ApplyReviewTest
@@ -41,6 +42,7 @@ import org.junit.platform.suite.api.SuiteDisplayName
         RecencyBucketCalculatorTest::class,
         ConversationActivityCalculatorTest::class,
         ApplyReviewTest::class,
+        ConversationRoundPlanTest::class,
         GameXpTest::class,
         LevelProgressTest::class,
         StreakSummaryTest::class,
