@@ -25,6 +25,7 @@ private const val MIN_DISTINCTIVE_WORD_LENGTH = 5
 private const val MAX_WORDS_BETWEEN = 3
 
 private val NEIGHBOURING_GAPS = Regex("""$CONVERSATION_ROUND_GAP(\s+$CONVERSATION_ROUND_GAP)+""")
+private val GAP_AT_THE_END = Regex("""$CONVERSATION_ROUND_GAP[^\p{L}\p{N}]*$""")
 
 fun stripMarkdownEmphasis(text: String): String = text.replace(MARKDOWN_EMPHASIS, "")
 
@@ -100,8 +101,8 @@ fun revealsWholePhrase(text: String, answer: String): Boolean {
 
 /**
  * Hides [answer] in a definition, so the definition can be shown as a hint: the whole phrase, and its distinctive words
- * in any form. Null when that takes more than one gap, because such a hint is hard to read, or when the phrase can still
- * be recognised, e.g. "giving up" for "give up".
+ * in any form. Null when that takes more than one gap or leaves the gap at the end, because such a hint is hard to read
+ * ("attractive natural views or ___"), or when the phrase can still be recognised, e.g. "giving up" for "give up".
  */
 fun maskAnswer(text: String, answer: String): String? {
     val withoutPhrase = findWholePhrase(text, answer.trimEnd('.', '!', '?'), ignoreCase = true)
@@ -111,7 +112,9 @@ fun maskAnswer(text: String, answer: String): String? {
         .replace(WORD) { if (it.value.isFormOf(answer)) CONVERSATION_ROUND_GAP else it.value }
         .replace(NEIGHBOURING_GAPS, CONVERSATION_ROUND_GAP)
 
-    return masked.takeIf { it.split(CONVERSATION_ROUND_GAP).size <= 2 && !containsLooseForm(it, answer) }
+    val isReadable = masked.split(CONVERSATION_ROUND_GAP).size <= 2 && !masked.contains(GAP_AT_THE_END)
+
+    return masked.takeIf { isReadable && !containsLooseForm(it, answer) }
 }
 
 private fun String.isFormOf(answer: String): Boolean {

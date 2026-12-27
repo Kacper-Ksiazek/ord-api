@@ -204,6 +204,13 @@ class ConversationRoundPlanTest {
     }
 
     @Test
+    fun `a meaning that would end with the gap gives no hint`() {
+        maskAnswer("Having attractive natural views or scenery.", "scenic") shouldBe null
+        maskAnswer("a quick trip (a getaway)", "getaway") shouldBe null
+        maskAnswer("Having scenery that is attractive", "scenic") shouldBe "Having ___ that is attractive"
+    }
+
+    @Test
     fun `a meaning that shows a short phrase in another form gives no hint`() {
         mapOf(
             "give up" to "Giving up means to stop trying",
