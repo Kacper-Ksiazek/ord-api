@@ -95,9 +95,9 @@ class HandlerMethodValidationExceptionHandler {
                 listOf(
                     InvalidTypeFieldError(
                         field = exception.name,
-                        expectedType = exception.requiredType?.name ?: "unknown",
+                        expectedType = exception.requiredType?.simpleName ?: "unknown",
                         receivedValue = exception.value!!.toString(),
-                        errorMessage = exception.message
+                        errorMessage = "Invalid value"
                     )
                 ),
             ),

@@ -55,39 +55,37 @@ class RESTExceptionHandler(
     )
     fun handleException(e: Exception): ResponseEntity<HTTPErrorResponse> {
         val status = getStatusForException(e)
-        if (e is InternalServerError) {
-            captureServerError(e)
-        }
-        val errorResponse = HTTPErrorResponse(message = e.message, status = status)
 
-        return ResponseEntity.status(status).body(errorResponse)
+        if (isServerError(status)) {
+            return handleServerError(e, status)
+        }
+
+        return ResponseEntity.status(status).body(HTTPErrorResponse(message = e.message, status = status))
     }
 
     // Catch-all exception handler
     @ExceptionHandler(Exception::class)
     fun handleUncaughtException(e: Exception): ResponseEntity<HTTPErrorResponse> {
-        Console.printRed("\n\uD83D\uDEA8 [500] Internal Server Error: ${e.message}")
-        Console.addBreakLine(1)
+        return handleServerError(e, HttpStatus.INTERNAL_SERVER_ERROR.value())
+    }
 
-        logger.error("Uncaught exception: ${e.message}", e)
+    private fun isServerError(status: Int): Boolean = status >= HttpStatus.INTERNAL_SERVER_ERROR.value()
+
+    /**
+     * The details (class names, causes, answers of OpenAI and other services) go to the log and to Sentry.
+     * The client gets only a neutral message.
+     */
+    private fun handleServerError(e: Exception, status: Int): ResponseEntity<HTTPErrorResponse> {
+        logger.error("[{}] Server error: {}", status, e.message, e)
         captureServerError(e)
 
-        val errorResponse = HTTPErrorResponse(
-            message = """
-                Unexpected error occurred
-                - Exception: $e
-                - Message: ${e.message}
-                - Cause: ${e.cause}
-                - Stack trace: ${e.stackTrace}
-                - Class: ${e.javaClass}
-                - Localized message: ${e.localizedMessage}
-                - Suppressed: ${e.suppressed}
-            """,
+        val message = if (status == HttpStatus.INTERNAL_SERVER_ERROR.value()) {
+            INTERNAL_ERROR_MESSAGE
+        } else {
+            SERVICE_UNAVAILABLE_MESSAGE
+        }
 
-            status = HttpStatus.INTERNAL_SERVER_ERROR.value()
-        )
-
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse)
+        return ResponseEntity.status(status).body(HTTPErrorResponse(message = message, status = status))
     }
 
     @ExceptionHandler(ServerWebInputException::class)
@@ -176,6 +174,11 @@ class RESTExceptionHandler(
     @ExceptionHandler(ResponseStatusException::class)
     fun handleResponseStatusException(e: ResponseStatusException): ResponseEntity<HTTPErrorResponse> {
         val status = e.statusCode.value()
+
+        if (isServerError(status)) {
+            return handleServerError(e, status)
+        }
+
         val message = e.reason ?: "Resource not found"
 
         val errorResponse = HTTPErrorResponse(
@@ -223,5 +226,10 @@ class RESTExceptionHandler(
         is InternalServerError -> HttpStatus.INTERNAL_SERVER_ERROR.value() // 500
         is BadGatewayException -> HttpStatus.BAD_GATEWAY.value() // 502
         else -> HttpStatus.INTERNAL_SERVER_ERROR.value() // 500
+    }
+
+    companion object {
+        const val INTERNAL_ERROR_MESSAGE = "Something went wrong. Please try again later."
+        const val SERVICE_UNAVAILABLE_MESSAGE = "The service is temporarily unavailable. Please try again later."
     }
 }

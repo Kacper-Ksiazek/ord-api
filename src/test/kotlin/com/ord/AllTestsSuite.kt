@@ -3,6 +3,7 @@ package com.ord
 import com.ord.core.ai_provider.OpenAIRetryPolicyTest
 import com.ord.core.auth.email.OtpEmailCopyCatalogTest
 import com.ord.core.word.api.ai.WordFillGapsPromptFormatterTest
+import com.ord.exceptions.RESTExceptionHandlerTest
 import com.ord.features.ai_explainer.ExplainPhraseKindTest
 import com.ord.openapi.TestOpenApiSpec
 import com.ord.security.TestSecurityRouteAccess
@@ -38,6 +39,7 @@ import org.junit.platform.suite.api.SuiteDisplayName
         OtpEmailCopyCatalogTest::class,
         TestOpenApiSpec::class,
         TestSecurityRouteAccess::class,
+        RESTExceptionHandlerTest::class,
         RecencyBucketCalculatorTest::class,
         ConversationActivityCalculatorTest::class,
         ApplyReviewTest::class,
