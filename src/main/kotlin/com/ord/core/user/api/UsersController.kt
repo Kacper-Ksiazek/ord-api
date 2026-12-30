@@ -4,6 +4,7 @@ import com.ord.config.OpenApiSecurity
 import com.ord.core.auth.annotations.AuthenticatedUser
 import com.ord.core.user.api.facades.UsersFacade
 import com.ord.core.user.api.requests.InitUserAccountRequest
+import com.ord.core.user.api.requests.UpdateSelectedLearningLanguageRequest
 import com.ord.core.user.api.requests.UpdateTimezoneRequest
 import com.ord.core.user.api.responses.MeResponse
 import com.ord.core.user.model.UserDTO
@@ -72,6 +73,27 @@ class UsersController(
         @Parameter(hidden = true) @AuthenticatedUser user: UserDTO,
         @RequestBody @Valid body: UpdateTimezoneRequest
     ) = userFacade.updateTimezone(user.id, body)
+
+    @PutMapping("/me/selected-learning-language")
+    @Operation(
+        summary = "Update selected learning language",
+        description = "Persists the language the user is learning. Vocabulary lists, progress overview, and AI features use this value on the server."
+    )
+    @ApiResponses(
+        value = [
+            ApiResponse(
+                responseCode = "200",
+                description = "Learning language updated successfully",
+                content = [Content(mediaType = "application/json", schema = Schema(implementation = MeResponse::class))]
+            ),
+            ApiResponse(responseCode = "400", description = "Invalid request data", content = [Content()]),
+            ApiResponse(responseCode = "401", description = "Not authenticated", content = [Content()])
+        ]
+    )
+    fun updateSelectedLearningLanguage(
+        @Parameter(hidden = true) @AuthenticatedUser user: UserDTO,
+        @RequestBody @Valid body: UpdateSelectedLearningLanguageRequest
+    ) = userFacade.updateSelectedLearningLanguage(user.id, body)
 
     @PostMapping("/init-account")
     @Operation(
