@@ -21,6 +21,7 @@ import com.ord.features.progress.model.StreakSummaryTest
 import com.ord.core.word.models.word_progress.ApplyReviewTest
 import com.ord.features.game.variants.sentences_writing.SentencesWritingReviewEvaluationTest
 import com.ord.features.game.variants.sentences_writing.SentencesWritingReviewLegacyBehaviorTest
+import com.ord.features.game.variants.shared.dto.IdentifiableReviewedWordAnswerDisplayPointsTest
 import com.ord.features.game.variants.shared.enums.WordAnswerScoreTest
 import com.ord.features.progress.model.GameXpTest
 import org.junit.platform.suite.api.SelectClasses
@@ -53,6 +54,7 @@ import org.junit.platform.suite.api.SuiteDisplayName
         ApplyReviewTest::class,
         ConversationRoundPlanTest::class,
         WordAnswerScoreTest::class,
+        IdentifiableReviewedWordAnswerDisplayPointsTest::class,
         GameXpTest::class,
         LevelProgressTest::class,
         CrosswordInstructionTest::class,

@@ -5623,6 +5623,20 @@
                             "HALF_CORRECT",
                             "INCORRECT"
                         ]
+                    },
+                    "pointsEarned": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32"
+                    },
+                    "maxPoints": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32"
                     }
                 }
             },

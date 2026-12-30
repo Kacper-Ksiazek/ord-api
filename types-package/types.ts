@@ -1744,6 +1744,8 @@ export interface components {
             userAnswer?: string | null;
             /** @enum {string} */
             score?: "CORRECT" | "HALF_CORRECT" | "INCORRECT";
+            pointsEarned?: number | null;
+            maxPoints?: number | null;
         };
         SentencesWritingTopic: {
             /** Format: uuid */
