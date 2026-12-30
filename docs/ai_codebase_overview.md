@@ -6,8 +6,7 @@ A reference document for AI agents working on this codebase.
 
 ## Stack
 
-- **Language:** Kotlin 2.1.21
-- **Framework:** Spring Boot 3.2.3 (WebFlux — reactive)
+- **Language / framework:** Kotlin + Spring Boot (WebFlux — fully reactive, Jackson 3). Exact versions: `pom.xml` — do not trust version numbers copied into docs.
 - **Data Access:** Spring Data R2DBC (reactive, PostgreSQL)
 - **Database:** PostgreSQL with Flyway migrations
 - **Testing:** JUnit 5, Kotest assertions, TestContainers
@@ -22,14 +21,14 @@ A reference document for AI agents working on this codebase.
 ```
 src/main/kotlin/com/ord/
 ├── config/                        # Spring configuration
-├── core/                          # Core concerns (auth, user, language proficiency, tokens)
+├── core/                          # Core concerns (auth, user, words, language proficiency, AI provider, TTS client)
 ├── features/                      # Feature modules
 │   ├── conversation/              # Conversation practice with AI
 │   ├── game/                      # Game features
-│   ├── word/                      # Word management
 │   ├── bank/                      # Word banks
 │   ├── bank_group/                # Bank groups
 │   ├── progress/                  # XP, streak, goals, activity feed
+│   ├── tts/                       # Text-to-speech endpoint
 │   └── ai_explainer/              # AI explanations
 ├── exceptions/                    # Custom exceptions (REST/NotFoundException, etc.)
 └── shared/                        # Shared base models, repositories, mappers, services
@@ -85,6 +84,8 @@ features/<feature>/
     ├── annotations/                      # custom validation annotations
     └── <Validator>.kt                    # ConstraintValidator implementations
 ```
+
+> `features/bank/` still uses the older singular layout (`dto/`, `model/`, `repository/`, `service/`). It is legacy drift, not a pattern to copy — new code uses the layout above.
 
 ---
 
@@ -144,7 +145,7 @@ Pure stateless calculation objects (no Spring dependencies) live alongside model
 
 Flyway migrations in `src/main/resources/db/migration/` follow `V<number>__<description>.sql`.
 
-Latest migrations at time of writing: `V19__seed_e2e_worker_users.sql` (seed data is split per category in V15–V19)
+Migrations are append-only; list the directory for the current latest (numbering has gaps, e.g. no V01/V09 — that is expected). Seed data is split per category in V15–V19.
 
 ### Core Tables (Conversation Feature)
 

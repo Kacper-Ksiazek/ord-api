@@ -19,7 +19,6 @@ import com.ord.shared.prompts.AvailableAIModels
 import com.ord.shared.prompts.Prompt
 import com.ord.shared.prompts.structured_outputs.base.StructuredOutputTemplate
 import com.ord.shared.utils.Console
-import org.springframework.core.env.Environment
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.context.annotation.Profile
@@ -41,7 +40,6 @@ class OpenAIAPIClientServiceImpl(
     private val openAIRequestFactory: OpenAIRequestFactory,
     private val openAIProperties: OpenAIProperties,
     private val webClient: WebClient,
-    private val env: Environment,
     private val aiProviderUsageService: AiProviderUsageService,
     private val timingRecorders: List<OpenAICallTimingRecorder>,
 ) : OpenAIAPIClientService {
@@ -54,8 +52,6 @@ class OpenAIAPIClientServiceImpl(
     private val objectMapper: JsonMapper = OrdJsonMapper.instance.rebuild()
         .enable(JsonReadFeature.ALLOW_SINGLE_QUOTES)
         .build()
-
-    val isTestingEnv: Boolean = env.activeProfiles.contains("test")
 
     override fun <T : Any> makeRequest(
         aiResponseType: TypeReference<T>,
@@ -480,15 +476,16 @@ class OpenAIAPIClientServiceImpl(
 
         val flux = emitter.asFlux()
 
-        return if (isTestingEnv) {
-            // For tests: collect all items on a blocking-friendly scheduler, then emit as Flux
+        return if (openAIProperties.bufferStreamedResponses) {
+            // Collect the whole stream on a blocking-friendly scheduler, then emit it as a Flux
+            // (tests that block on the stream would otherwise block a Reactor thread).
             Flux.defer {
                 flux.collectList()
                     .subscribeOn(Schedulers.boundedElastic())
                     .flatMapMany { Flux.fromIterable(it) }
             }.onErrorMap(::mapOpenAIClientError)
         } else {
-            // For production: stream each chunk
+            // Default: stream each chunk as it arrives
             flux.onErrorMap(::mapOpenAIClientError)
         }
 

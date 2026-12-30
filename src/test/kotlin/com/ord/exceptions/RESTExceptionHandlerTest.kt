@@ -8,12 +8,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
-import org.springframework.mock.env.MockEnvironment
 import org.springframework.web.server.ResponseStatusException
 
 @DisplayName("RESTExceptionHandler")
 class RESTExceptionHandlerTest {
-    private val handler = RESTExceptionHandler(MockEnvironment().apply { setActiveProfiles("test") })
+    private val handler = RESTExceptionHandler()
 
     @Test
     fun `hides the details of an unexpected exception`() {

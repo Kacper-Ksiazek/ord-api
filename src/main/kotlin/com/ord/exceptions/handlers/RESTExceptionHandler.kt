@@ -5,7 +5,6 @@ import com.ord.exceptions.dto.api_responses.HTTPErrorResponse
 import com.ord.shared.utils.Console
 import io.sentry.Sentry
 import org.slf4j.LoggerFactory
-import org.springframework.core.env.Environment
 import org.springframework.core.codec.DecodingException
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.http.HttpStatus
@@ -18,29 +17,20 @@ import org.springframework.web.server.ResponseStatusException
 
 
 @ControllerAdvice
-class RESTExceptionHandler(
-    private val environment: Environment,
-) {
+class RESTExceptionHandler {
     val logger = LoggerFactory.getLogger(RESTExceptionHandler::class.java)
 
     private fun printClientError(message: String) {
-        if (!environment.matchesProfiles("test")) {
-            Console.printRed(message)
-        }
+        Console.printRed(message)
     }
 
     private fun logClientError(message: String, e: Exception) {
-        if (environment.matchesProfiles("test")) {
-            logger.debug("{}: {}", message, e.message)
-        } else {
-            logger.error(message, e)
-        }
+        logger.error(message, e)
     }
 
+    // Sentry is a no-op when it is not initialised (no DSN, or `sentry.enabled=false` in test/e2e/cicd).
     private fun captureServerError(e: Exception) {
-        if (!environment.matchesProfiles("test", "e2e", "cicd")) {
-            Sentry.captureException(e)
-        }
+        Sentry.captureException(e)
     }
 
     @ExceptionHandler(

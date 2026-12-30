@@ -52,7 +52,6 @@ class WordsTypingGameFacade(
                             StartedWordsTypingGameResponse(
                                 gameId = savedGame.id!!,
                                 instruction = instruction,
-                                properAnswers = properAnswers
                             )
                         )
                     }
