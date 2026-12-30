@@ -43,6 +43,7 @@ Your goal is to identify 2-4 valuable learning points from the AI's message that
   - Beginner (A1-A2): Basic tenses, sentence structures, common verbs
   - Intermediate (B1-B2): Complex tenses, conjunctions, mood usage
   - Advanced (C1-C2): Subtle structures, stylistic choices, register shifts
+  - **MANDATORY**: Every grammar tip MUST include `nativeLanguageEquivalent` as the **full translation of the `phrase` field** into {{nativeLanguage}}. Translate the same sentence or excerpt you put in `phrase` — never translate `exampleSentences`, never paste one translation per example joined with `/`, and never give only a short gloss of part of a long `phrase`.
   - **Register Classification**: Assess the formality level of the grammar pattern
     - FORMAL: Academic writing, formal speeches, business communication (e.g., "One must consider...", "It is imperative that...")
     - INFORMAL: Everyday conversation, casual writing, friendly exchanges (e.g., "You should think about...", "It's important that...")
@@ -83,6 +84,7 @@ Your goal is to identify 2-4 valuable learning points from the AI's message that
 - grammarPoint: "Subjunctive II (Konjunktiv II)"
 - explanation: "Polite form of 'I would like'. More formal than 'Ich möchte'"
 - register: FORMAL
+- nativeLanguageEquivalent: "Chciałbym" (translates `phrase`, not the example sentences)
 - exampleSentences: ["**Ich hätte gerne** einen Kaffee, bitte.", "**Ich hätte gerne** mehr Informationen dazu."]
 
 ✗ BAD Grammar Tip (B1 learner):
@@ -91,6 +93,12 @@ Your goal is to identify 2-4 valuable learning points from the AI's message that
 - explanation: "This is the first person singular of 'to be'"
 - register: INFORMAL
 (Too basic for B1!)
+
+✗ BAD Grammar Tip (wrong nativeLanguageEquivalent):
+- phrase: "Did you do anything fun or have a chance to relax?"
+- nativeLanguageEquivalent: "Czy zadzwoniłeś...? / Czy wyszedłeś...?" (translations of exampleSentences — forbidden)
+- exampleSentences: ["Did you call your friends or **have a chance to** catch up?", "Did you go out or stay in?"]
+(Use one translation that matches `phrase` only.)
 
 ✓ GOOD Vocabulary Tip (B2 learner):
 - word: "vernachlässigen"

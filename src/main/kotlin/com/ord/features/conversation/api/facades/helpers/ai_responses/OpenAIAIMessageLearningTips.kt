@@ -1,5 +1,6 @@
 package com.ord.features.conversation.api.facades.helpers.ai_responses
 
+import com.ord.features.conversation.models.ai_message_tips.LearningTipNativeLanguageEquivalentSanitizer
 import com.ord.features.conversation.models.ai_message_tips.jsonb.AnnotatedGrammarTip
 import com.ord.features.conversation.models.ai_message_tips.jsonb.AnnotatedPhraseTip
 import com.ord.features.conversation.models.ai_message_tips.jsonb.AnnotatedVocabularyTip
@@ -22,9 +23,9 @@ data class OpenAIAIMessageLearningTips(
      */
     fun toDomain(): AIMessageLearningTips {
         return AIMessageLearningTips(
-            grammarTips = grammarTips.toSet(),
+            grammarTips = grammarTips.map(LearningTipNativeLanguageEquivalentSanitizer::sanitizeGrammarTip).toSet(),
             vocabularyTips = vocabularyTips.toSet(),
-            phraseTips = phraseTips.toSet()
+            phraseTips = phraseTips.map(LearningTipNativeLanguageEquivalentSanitizer::sanitizePhraseTip).toSet(),
         )
     }
 }
