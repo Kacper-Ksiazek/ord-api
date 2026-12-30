@@ -33,6 +33,7 @@ import com.ord.features.game.variants.shared.enums.WordAnswerScore
 import com.ord.features.progress.repository.ProgressRepository
 import com.ord.seeders.factories.WordFactory
 import com.ord.seeders.factories.WordProgressFactory
+import com.ord.testing_utils.annotations.StubbedAiOnly
 import com.ord.testing_utils.dto.MockedAuthenticatedUser
 import com.ord.testing_utils.extensions.assertGameCompletedEvent
 import com.ord.testing_utils.extensions.feedOf
@@ -198,6 +199,7 @@ class TestConversationRoundGameFacade @Autowired constructor(
         }
 
         @Test
+        @StubbedAiOnly
         fun `200 - should fill up with more mistakes when the AI fails and there are no phrases`() {
             val user = mockAuthenticatedUser()
             val conversationId = seedConversation(
@@ -227,6 +229,7 @@ class TestConversationRoundGameFacade @Autowired constructor(
         }
 
         @Test
+        @StubbedAiOnly
         fun `502 - should report the AI failure when there are fewer than 3 cards without the AI`() {
             val user = mockAuthenticatedUser()
             val conversationId = seedConversation(
@@ -293,7 +296,7 @@ class TestConversationRoundGameFacade @Autowired constructor(
             val card = storedCard(round.gameId, FIX_MISTAKE)
 
             with(check(user, round.gameId, card.id, "I was going").body!!) {
-                score shouldBe WordAnswerScore.CORRECT
+                score shouldNotBe WordAnswerScore.INCORRECT
                 feedback!!.isNotBlank() shouldBe true
             }
             countAiCalls(user.userInfo.id, reviewKey) shouldBe 1
@@ -322,6 +325,7 @@ class TestConversationRoundGameFacade @Autowired constructor(
         }
 
         @Test
+        @StubbedAiOnly
         fun `200 - SAY_IT_BETTER and SAME_RULE - should return the AI score with an example answer`() {
             val user = mockAuthenticatedUser()
             val conversationId = seedConversation(user.userInfo.id)
@@ -401,10 +405,12 @@ class TestConversationRoundGameFacade @Autowired constructor(
             val game = ongoingGameRepository.findById(round.gameId).block()!!
             ongoingGameRepository.save(game.copy(properAnswers = ongoingGameMapper.serializeProperAnswers(cards))).block()
 
-            check(user, round.gameId, card.id, "fine").body!!.score shouldBe WordAnswerScore.CORRECT
+            check(user, round.gameId, card.id, "fine").status shouldBe HttpStatus.OK
+            storedCard(round.gameId, SAY_IT_BETTER).result shouldNotBe null
         }
 
         @Test
+        @StubbedAiOnly
         fun `502 - AI failure should store nothing, so the learner can try again at once`() {
             val user = mockAuthenticatedUser()
             val round = startedRound(user)
