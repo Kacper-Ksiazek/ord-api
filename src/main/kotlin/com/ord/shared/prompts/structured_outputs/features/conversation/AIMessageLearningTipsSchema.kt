@@ -39,7 +39,7 @@ val aiMessageLearningTipsSchema = StructuredOutputTemplate(
                         ),
                         "nativeLanguageEquivalent" to mapOf(
                             "type" to "string",
-                            "description" to "Explanation of how this grammar structure is expressed in user's native language. Pure translation only — do NOT append language names or codes. Use empty string if not applicable. For multiple equivalents, separate with / (e.g., 'option1 / option2')."
+                            "description" to "Complete translation of the phrase field into the user's native language. Must translate the same quoted phrase shown in phrase — never translate exampleSentences or join their translations with /. Pure translation only — do NOT append language names or codes. For multiple equivalent renderings of the same phrase only, separate with / (e.g., 'option1 / option2'). Use empty string if not applicable."
                         )
                     ),
                     "required" to listOf("phrase", "explanation", "grammarPoint", "exampleSentences", "register", "nativeLanguageEquivalent"),
