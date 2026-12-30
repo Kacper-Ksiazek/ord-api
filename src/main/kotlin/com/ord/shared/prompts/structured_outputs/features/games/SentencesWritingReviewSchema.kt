@@ -21,7 +21,7 @@ val sentencesWritingReviewSchema = StructuredOutputTemplate(
                     "properties" to mapOf(
                         "fitsTopic" to mapOf(
                             "type" to "boolean",
-                            "description" to "Whether the sentence fits the given topic. Don't be too harsh - if related, set to true."
+                            "description" to "Whether the sentence meaningfully addresses the given topic. Set to false for nonsense, gibberish, or clearly off-topic answers."
                         ),
                         "vocabulary" to mapOf(
                             "type" to "object",
@@ -84,7 +84,7 @@ val sentencesWritingReviewSchema = StructuredOutputTemplate(
                 ),
                 "suggestedCorrectAnswer" to mapOf(
                     "type" to "string",
-                    "description" to "Suggested correct answer if user's answer needs improvement. Use empty string if user answer is 100% correct."
+                    "description" to "Suggested correct answer if user's answer needs improvement. Must be a full sentence that includes the requested word. Use empty string if user answer is 100% correct."
                 )
             ),
                     "required" to listOf("topicId", "evaluationCriteria", "suggestedCorrectAnswer"),

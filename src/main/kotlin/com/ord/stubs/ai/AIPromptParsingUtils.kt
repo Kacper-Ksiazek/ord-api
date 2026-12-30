@@ -117,4 +117,31 @@ object AIPromptParsingUtils {
 
     fun parseTopicIds(prompt: String): List<UUID> =
         TOPIC_ID.findAll(prompt).map { UUID.fromString(it.groupValues[1]) }.toList()
+
+    data class SentencesWritingAnswerBlock(
+        val topicId: UUID,
+        val word: String,
+        val userAnswer: String,
+    )
+
+    private val SW_WORD = Regex("""- word:\s*(.+)$""", RegexOption.MULTILINE)
+    private val SW_USER_ANSWER = Regex("""- user's answer:\s*(.+)$""", RegexOption.MULTILINE)
+
+    fun parseSentencesWritingAnswerBlocks(prompt: String): List<SentencesWritingAnswerBlock> {
+        val topicIds = TOPIC_ID.findAll(prompt).map { it.groupValues[1] }.toList()
+        val words = SW_WORD.findAll(prompt).map { it.groupValues[1].trim() }.toList()
+        val answers = SW_USER_ANSWER.findAll(prompt).map { it.groupValues[1].trim() }.toList()
+
+        if (topicIds.size != words.size || words.size != answers.size) {
+            return emptyList()
+        }
+
+        return topicIds.mapIndexed { index, id ->
+            SentencesWritingAnswerBlock(
+                topicId = UUID.fromString(id),
+                word = words[index],
+                userAnswer = answers[index],
+            )
+        }
+    }
 }

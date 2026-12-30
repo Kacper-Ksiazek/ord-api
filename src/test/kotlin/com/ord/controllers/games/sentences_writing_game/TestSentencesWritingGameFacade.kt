@@ -318,6 +318,11 @@ class TestSentencesWritingGameFacade @Autowired constructor(
                     it.evaluationCriteria.answerLength.score shouldBeGreaterThan 3
                     it.evaluationCriteria.vocabulary.score shouldBeGreaterThan 3
                     it.evaluationCriteria.correctWordUsage.score shouldBeGreaterThan 3
+
+                    val breakdownSum = it.scoreBreakdown.answerLengthPoints +
+                        it.scoreBreakdown.vocabularyPoints +
+                        it.scoreBreakdown.correctWordUsagePoints
+                    breakdownSum shouldBe it.score
                 }
 
                 assertAiProviderUsageLogCreated(authenticatedUser.userInfo.id, "GAME_REVIEW_SENTENCES_WRITING")

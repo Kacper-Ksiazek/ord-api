@@ -210,21 +210,49 @@ class AIFixtureDynamicBuilder(
     }
 
     private fun buildSentencesWritingReview(prompt: String): OpenAISentencesWritingReview {
-        val topicIds = AIPromptParsingUtils.parseTopicIds(prompt)
+        val blocks = AIPromptParsingUtils.parseSentencesWritingAnswerBlocks(prompt)
+        val topicIds = blocks.map { it.topicId }.ifEmpty {
+            AIPromptParsingUtils.parseTopicIds(prompt)
+        }
         require(topicIds.isNotEmpty()) { "Could not parse topic IDs from sentences writing review prompt" }
 
         return OpenAISentencesWritingReview(
             reviews = topicIds.map { topicId ->
-                OpenAIReviewedSingleTopic(
-                    topicId = topicId,
-                    evaluationCriteria = OpenAISentencesWritingEvaluationCriteria(
-                        fitsTopic = true,
-                        vocabulary = OpenAIScoringCriteria(score = 8, comment = "Good vocabulary range."),
-                        answerLength = OpenAIScoringCriteria(score = 8, comment = "Sufficient length."),
-                        correctWordUsage = OpenAIScoringCriteria(score = 8, comment = "Word used correctly."),
-                    ),
-                    suggestedCorrectAnswer = "",
-                )
+                val block = blocks.firstOrNull { it.topicId == topicId }
+                val bug07Nonsense = block?.userAnswer?.contains("flying purple", ignoreCase = true) == true
+
+                if (bug07Nonsense) {
+                    OpenAIReviewedSingleTopic(
+                        topicId = topicId,
+                        evaluationCriteria = OpenAISentencesWritingEvaluationCriteria(
+                            fitsTopic = true,
+                            vocabulary = OpenAIScoringCriteria(
+                                score = 1,
+                                comment = "The sentence is incoherent and does not explain what you bought or why you chose it.",
+                            ),
+                            answerLength = OpenAIScoringCriteria(
+                                score = 1,
+                                comment = "This is far too short and undeveloped to communicate a complete idea.",
+                            ),
+                            correctWordUsage = OpenAIScoringCriteria(
+                                score = 0,
+                                comment = "'Paid-for' is used incorrectly; it needs to describe something that has been paid for.",
+                            ),
+                        ),
+                        suggestedCorrectAnswer = "I bought a new backpack because it was durable, reasonably priced, and large enough to carry everything I need for work.",
+                    )
+                } else {
+                    OpenAIReviewedSingleTopic(
+                        topicId = topicId,
+                        evaluationCriteria = OpenAISentencesWritingEvaluationCriteria(
+                            fitsTopic = true,
+                            vocabulary = OpenAIScoringCriteria(score = 8, comment = "Good vocabulary range."),
+                            answerLength = OpenAIScoringCriteria(score = 8, comment = "Sufficient length."),
+                            correctWordUsage = OpenAIScoringCriteria(score = 8, comment = "Word used correctly."),
+                        ),
+                        suggestedCorrectAnswer = "",
+                    )
+                }
             }
         )
     }
