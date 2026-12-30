@@ -10,6 +10,7 @@ import com.ord.core.langugae_proficiency.model.enums.LanguageName
 import com.ord.core.langugae_proficiency.model.enums.LanguageProficiencyLevel
 import com.ord.core.security.UserRepository
 import com.ord.core.user.api.requests.InitUserAccountRequest
+import com.ord.core.user.api.requests.UpdateSelectedLearningLanguageRequest
 import com.ord.core.user.api.requests.UpdateTimezoneRequest
 import com.ord.testing_utils.api.clients.UsersAPIClient
 import io.kotest.matchers.collections.shouldHaveSize
@@ -218,6 +219,65 @@ class TestUsersFacade @Autowired constructor(
 
                 usersAPIClient.updateTimezone(UpdateTimezoneRequest(" "), user = authenticatedUser).status shouldBe
                     HttpStatus.BAD_REQUEST
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("[PUT] /api/v1/users/me/selected-learning-language - update learning language")
+    inner class UpdateSelectedLearningLanguageTests {
+
+        @Nested
+        @DisplayName("Positive")
+        inner class Positive {
+            @Test
+            fun `200 - persists selected learning language when user has proficiency`() {
+                val authenticatedUser = mockAuthenticatedUser(
+                    languages = mapOf(
+                        LanguageName.ENGLISH to LanguageProficiencyLevel.C1,
+                        LanguageName.GERMAN to LanguageProficiencyLevel.B1,
+                    )
+                )
+
+                val response = usersAPIClient.updateSelectedLearningLanguage(
+                    body = UpdateSelectedLearningLanguageRequest(LanguageName.GERMAN),
+                    user = authenticatedUser,
+                )
+
+                response.status shouldBe HttpStatus.OK
+                response.body!!.selectedLearningLanguage shouldBe LanguageName.GERMAN
+                userRepository.findById(authenticatedUser.userInfo.id).block()!!
+                    .selectedLearningLanguage shouldBe LanguageName.GERMAN
+
+                val meAfterReload = usersAPIClient.me(user = authenticatedUser)
+                meAfterReload.body!!.selectedLearningLanguage shouldBe LanguageName.GERMAN
+            }
+        }
+
+        @Nested
+        @DisplayName("Negative")
+        inner class Negative {
+            @Test
+            fun `401 - anonymous user cannot update learning language`() {
+                usersAPIClient.updateSelectedLearningLanguage(
+                    UpdateSelectedLearningLanguageRequest(LanguageName.ENGLISH),
+                ).status shouldBe HttpStatus.UNAUTHORIZED
+            }
+
+            @Test
+            fun `400 - rejects language without user proficiency`() {
+                val authenticatedUser = mockAuthenticatedUser(
+                    languages = mapOf(LanguageName.ENGLISH to LanguageProficiencyLevel.C1),
+                )
+
+                val response = usersAPIClient.updateSelectedLearningLanguage(
+                    body = UpdateSelectedLearningLanguageRequest(LanguageName.GERMAN),
+                    user = authenticatedUser,
+                )
+
+                response.status shouldBe HttpStatus.BAD_REQUEST
+                userRepository.findById(authenticatedUser.userInfo.id).block()!!
+                    .selectedLearningLanguage shouldBe LanguageName.ENGLISH
             }
         }
     }

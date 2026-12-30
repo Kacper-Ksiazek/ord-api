@@ -182,6 +182,50 @@
                 ]
             }
         },
+        "/api/v1/users/me/selected-learning-language": {
+            "put": {
+                "tags": [
+                    "1. Core: Users"
+                ],
+                "summary": "Update selected learning language",
+                "description": "Persists the language the user is learning. Vocabulary lists, progress overview, and AI features use this value on the server.",
+                "operationId": "updateSelectedLearningLanguage",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateSelectedLearningLanguageRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Learning language updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data",
+                        "content": {}
+                    },
+                    "401": {
+                        "description": "Not authenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "auth-cookie": []
+                    }
+                ]
+            }
+        },
         "/api/v1/words/": {
             "post": {
                 "tags": [
@@ -3417,6 +3461,31 @@
                 },
                 "required": [
                     "timezone"
+                ]
+            },
+            "UpdateSelectedLearningLanguageRequest": {
+                "type": "object",
+                "description": "Language the user is currently learning; drives vocabulary, progress, and AI features",
+                "properties": {
+                    "selectedLearningLanguage": {
+                        "type": "string",
+                        "description": "Supported learning language",
+                        "example": "POLISH",
+                        "enum": [
+                            "POLISH",
+                            "ENGLISH",
+                            "GERMAN",
+                            "FRENCH",
+                            "SPANISH",
+                            "ITALIAN",
+                            "NORWEGIAN",
+                            "RUSSIAN",
+                            "SLOVENIAN"
+                        ]
+                    }
+                },
+                "required": [
+                    "selectedLearningLanguage"
                 ]
             },
             "MeResponse": {

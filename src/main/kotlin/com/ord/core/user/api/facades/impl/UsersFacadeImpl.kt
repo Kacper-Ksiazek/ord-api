@@ -5,6 +5,7 @@ import com.ord.core.langugae_proficiency.service.LanguageProficiencyService
 import com.ord.core.security.UserRepository
 import com.ord.core.user.api.facades.UsersFacade
 import com.ord.core.user.api.requests.InitUserAccountRequest
+import com.ord.core.user.api.requests.UpdateSelectedLearningLanguageRequest
 import com.ord.core.user.api.requests.UpdateTimezoneRequest
 import com.ord.core.user.api.responses.MeResponse
 import com.ord.core.user.model.UserDTO
@@ -56,6 +57,36 @@ class UsersFacadeImpl(
             .switchIfEmpty(Mono.error(NotFoundException("User not found")))
             .flatMap { user ->
                 user.timezone = timezone
+                userRepository.save(user)
+            }
+            .map { user ->
+                MeResponse(
+                    name = user.name,
+                    email = user.email,
+                    nativeLanguage = user.nativeLanguage,
+                    isAccountInitialized = user.isAccountInitialized,
+                    timezone = user.timezone,
+                    selectedLearningLanguage = user.selectedLearningLanguage
+                )
+            }
+            .map { ResponseEntity.ok(it) }
+    }
+
+    override fun updateSelectedLearningLanguage(
+        userId: UUID,
+        body: UpdateSelectedLearningLanguageRequest,
+    ): Mono<ResponseEntity<MeResponse>> {
+        val language = body.selectedLearningLanguage
+
+        return languageProficiencyService
+            .findUserProficiencyInLanguageOrThrow(userId, language)
+            .then(
+                userRepository
+                    .findById(userId)
+                    .switchIfEmpty(Mono.error(NotFoundException("User not found")))
+            )
+            .flatMap { user ->
+                user.selectedLearningLanguage = language
                 userRepository.save(user)
             }
             .map { user ->
