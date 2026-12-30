@@ -1757,6 +1757,15 @@ export interface components {
             maxScore?: number;
             suggestedCorrectAnswer?: string | null;
             evaluationCriteria?: components["schemas"]["SentencesWritingEvaluationCriteria"];
+            scoreBreakdown?: components["schemas"]["SentencesWritingScoreBreakdown"];
+        };
+        SentencesWritingScoreBreakdown: {
+            /** Format: int32 */
+            answerLengthPoints?: number;
+            /** Format: int32 */
+            vocabularyPoints?: number;
+            /** Format: int32 */
+            correctWordUsagePoints?: number;
         };
         ScoringCriteria: {
             /** Format: int32 */

@@ -5668,6 +5668,26 @@
                     },
                     "evaluationCriteria": {
                         "$ref": "#/components/schemas/SentencesWritingEvaluationCriteria"
+                    },
+                    "scoreBreakdown": {
+                        "$ref": "#/components/schemas/SentencesWritingScoreBreakdown"
+                    }
+                }
+            },
+            "SentencesWritingScoreBreakdown": {
+                "type": "object",
+                "properties": {
+                    "answerLengthPoints": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "vocabularyPoints": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "correctWordUsagePoints": {
+                        "type": "integer",
+                        "format": "int32"
                     }
                 }
             },

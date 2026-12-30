@@ -40,4 +40,23 @@ class AIPromptParsingUtilsTest {
 
         AIPromptParsingUtils.parseFillGapsInputWords(prompt) shouldBe listOf("hello")
     }
+
+    @Test
+    fun `parseSentencesWritingAnswerBlocks reads topic word and user answer`() {
+        val topicId = "29a35f39-e403-4103-874b-202aa8211e14"
+        val prompt = """
+            Topic ID: $topicId.
+            - theme: Write about something you bought.
+            - word: paid-for
+            - user's answer: The banana paid-for yesterday are flying purple yesterday.
+        """.trimIndent()
+
+        AIPromptParsingUtils.parseSentencesWritingAnswerBlocks(prompt) shouldBe listOf(
+            AIPromptParsingUtils.SentencesWritingAnswerBlock(
+                topicId = java.util.UUID.fromString(topicId),
+                word = "paid-for",
+                userAnswer = "The banana paid-for yesterday are flying purple yesterday.",
+            ),
+        )
+    }
 }

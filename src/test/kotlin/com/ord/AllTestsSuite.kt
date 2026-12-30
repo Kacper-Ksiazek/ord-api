@@ -18,6 +18,8 @@ import com.ord.features.game.variants.conversation_round.cards.ConversationRound
 import com.ord.features.progress.model.LevelProgressTest
 import com.ord.features.progress.model.StreakSummaryTest
 import com.ord.core.word.models.word_progress.ApplyReviewTest
+import com.ord.features.game.variants.sentences_writing.SentencesWritingReviewEvaluationTest
+import com.ord.features.game.variants.sentences_writing.SentencesWritingReviewLegacyBehaviorTest
 import com.ord.features.game.variants.shared.enums.WordAnswerScoreTest
 import com.ord.features.progress.model.GameXpTest
 import org.junit.platform.suite.api.SelectClasses
@@ -52,6 +54,8 @@ import org.junit.platform.suite.api.SuiteDisplayName
         GameXpTest::class,
         LevelProgressTest::class,
         CrosswordInstructionTest::class,
+        SentencesWritingReviewEvaluationTest::class,
+        SentencesWritingReviewLegacyBehaviorTest::class,
         StreakSummaryTest::class,
         OpenAIRetryPolicyTest::class,
         WordFillGapsPromptFormatterTest::class,
