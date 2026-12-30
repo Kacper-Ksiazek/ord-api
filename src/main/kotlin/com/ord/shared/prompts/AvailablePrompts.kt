@@ -6,7 +6,10 @@ import com.ord.shared.prompts.structured_outputs.features.ai_explainer.aiExplain
 import com.ord.shared.prompts.structured_outputs.features.ai_explainer.aiExplainerSuggestActionsSchema
 import com.ord.shared.prompts.structured_outputs.features.conversation.aiMessageLearningTipsSchema
 import com.ord.shared.prompts.structured_outputs.features.conversation.generatedAIInterlocutorSchema
+import com.ord.shared.prompts.structured_outputs.features.conversation.reviewedPracticeAnswerSchema
 import com.ord.shared.prompts.structured_outputs.features.conversation.reviewedUserConversationMessageSchema
+import com.ord.shared.prompts.structured_outputs.features.conversation.suggestedConversationRepliesSchema
+import com.ord.shared.prompts.structured_outputs.features.conversation.usedPhrasesSchema
 import com.ord.shared.prompts.structured_outputs.features.games.crosswordGenerateSchema
 import com.ord.shared.prompts.structured_outputs.features.games.sentencesWritingGenerateSchema
 import com.ord.shared.prompts.structured_outputs.features.games.sentencesWritingReviewSchema
@@ -33,6 +36,18 @@ enum class AvailablePrompts(
     CONVERSATION_GENERATE_AI_MESSAGE_LEARNING_TIPS(
         resourcePath = "conversation/generate_ai_message_learning_tips.md",
         structuredOutput = aiMessageLearningTipsSchema
+    ),
+    CONVERSATION_SUGGEST_REPLIES(
+        resourcePath = "conversation/suggest_replies.md",
+        structuredOutput = suggestedConversationRepliesSchema
+    ),
+    CONVERSATION_REVIEW_PRACTICE_ANSWER(
+        resourcePath = "conversation/review_practice_answer.md",
+        structuredOutput = reviewedPracticeAnswerSchema
+    ),
+    CONVERSATION_FIND_USED_PHRASES(
+        resourcePath = "conversation/find_used_phrases.md",
+        structuredOutput = usedPhrasesSchema
     ),
 
     GAMES_GENERATE_CROSSWORD(
