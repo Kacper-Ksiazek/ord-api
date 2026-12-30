@@ -8,9 +8,7 @@ import com.ord.exceptions.REST.BadGatewayException
 import com.ord.shared.utils.Console
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.context.annotation.Profile
-import org.springframework.core.env.Environment
 import org.springframework.core.io.buffer.DataBuffer
-import org.springframework.core.io.buffer.DefaultDataBufferFactory
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Service
 import org.springframework.web.reactive.function.client.WebClient
@@ -32,14 +30,8 @@ class ElevenLabsTTSClientServiceImpl(
     private val elevenLabsProperties: ElevenLabsProperties,
     @Qualifier("elevenLabsWebClient")
     private val webClient: WebClient,
-    private val env: Environment,
     private val aiProviderUsageService: AiProviderUsageService,
 ) : ElevenLabsTTSClientService {
-    private val bufferFactory = DefaultDataBufferFactory()
-
-    private val isTestingEnv: Boolean
-        get() = env.activeProfiles.contains("test")
-
     override fun streamSpeech(
         text: String,
         voiceId: String,
@@ -47,10 +39,6 @@ class ElevenLabsTTSClientServiceImpl(
         userId: UUID,
         operationType: String,
     ): Flux<DataBuffer> {
-        if (shouldUseMockResponse()) {
-            return mockSpeechFlux(text, voiceId, modelId, userId, operationType)
-        }
-
         if (!elevenLabsProperties.isConfigured) {
             return Flux.error(
                 BadGatewayException(
@@ -61,28 +49,6 @@ class ElevenLabsTTSClientServiceImpl(
 
         return streamSpeechFromElevenLabs(text, voiceId, modelId, userId, operationType)
     }
-
-    private fun shouldUseMockResponse(): Boolean = isTestingEnv
-
-    private fun mockSpeechFlux(
-        text: String,
-        voiceId: String,
-        modelId: String,
-        userId: UUID,
-        operationType: String,
-    ): Flux<DataBuffer> =
-        Flux.just<DataBuffer>(
-            bufferFactory.wrap(
-                byteArrayOf(
-                    0xFF.toByte(),
-                    0xFB.toByte(),
-                    0x90.toByte(),
-                    0x00.toByte(),
-                )
-            )
-        ).doOnComplete {
-            saveUsage(text, voiceId, modelId, userId, operationType)
-        }
 
     private fun streamSpeechFromElevenLabs(
         text: String,

@@ -5446,12 +5446,6 @@
                         "items": {
                             "$ref": "#/components/schemas/WordsTypingQuestion"
                         }
-                    },
-                    "properAnswers": {
-                        "type": "object",
-                        "additionalProperties": {
-                            "type": "string"
-                        }
                     }
                 }
             },
@@ -5563,21 +5557,6 @@
                     }
                 }
             },
-            "SentencesWritingSingleTopicProperAnswer": {
-                "type": "object",
-                "properties": {
-                    "id": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "word": {
-                        "type": "string"
-                    },
-                    "topic": {
-                        "type": "string"
-                    }
-                }
-            },
             "SentencesWritingTopic": {
                 "type": "object",
                 "properties": {
@@ -5605,13 +5584,6 @@
                         "items": {
                             "$ref": "#/components/schemas/SentencesWritingTopic"
                         }
-                    },
-                    "properAnswers": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/SentencesWritingSingleTopicProperAnswer"
-                        },
-                        "uniqueItems": true
                     }
                 }
             },
@@ -5773,20 +5745,6 @@
                     }
                 }
             },
-            "CrosswordProperAnswers": {
-                "type": "object",
-                "properties": {
-                    "finalWord": {
-                        "type": "string"
-                    },
-                    "questions": {
-                        "type": "object",
-                        "additionalProperties": {
-                            "type": "string"
-                        }
-                    }
-                }
-            },
             "CrosswordQuestion": {
                 "type": "object",
                 "properties": {
@@ -5858,9 +5816,6 @@
                     },
                     "instruction": {
                         "$ref": "#/components/schemas/CrosswordInstruction"
-                    },
-                    "properAnswers": {
-                        "$ref": "#/components/schemas/CrosswordProperAnswers"
                     }
                 }
             },

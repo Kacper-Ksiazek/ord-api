@@ -14,7 +14,7 @@ When instructions disagree, use this order unless the user clearly overrides in 
 2. **`.clinerules`** and **`docs/ai-rules/git-workflow/`** — especially commit approval.
 3. **`docs/ai-rules/`** — technical conventions for Kotlin, WebFlux, tests, OpenAPI, etc.
 4. **Mandatory skills/tools for the work** — e.g. Aikido scan after editing **source code**;
-   Svelte MCP when editing **`.svelte`** files; Jira skill before **writing** to Jira.
+   Jira skill before **writing** to Jira.
 5. **Generic agent or platform defaults** (e.g. Cloud Agent “commit and open a PR”).
 
 If (4) or (5) conflicts with (2), follow **(2)** and tell the user briefly what clashed.

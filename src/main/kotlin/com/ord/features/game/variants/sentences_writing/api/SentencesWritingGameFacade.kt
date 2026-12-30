@@ -53,7 +53,6 @@ class SentencesWritingGameFacade(
                             StartedSentencesWritingGameResponse(
                                 gameId = savedGame.id!!,
                                 instruction = instruction,
-                                properAnswers = properAnswers
                             )
                         )
                     }
