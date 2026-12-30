@@ -354,7 +354,9 @@ class TestCrosswordGameFacade @Autowired constructor(
                         crosswordSentToUser.properAnswers.questions[question.id]!!
 
                     question.lettersInAnswer?.forEach { answerComponent ->
-                        expectedFinalWord[answerComponent.indexInPassword] shouldBe currentQuestionWithoutLettersHidden[answerComponent.indexInWord]
+                        // Case is ignored, as in the review of the answers
+                        expectedFinalWord[answerComponent.indexInPassword].lowercaseChar() shouldBe
+                                currentQuestionWithoutLettersHidden[answerComponent.indexInWord].lowercaseChar()
                     }
                 }
             }

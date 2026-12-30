@@ -3,7 +3,7 @@ package com.ord.shared.utils
 import kotlin.math.max
 
 const val HIDDEN_CHARACTER: Char = '*'
-val SPECIAL_CHARS: Set<Char> = setOf(' ', '\'', '-', '’', '_')
+val SPECIAL_CHARS: Set<Char> = setOf(' ', '\'', '-', '’', '_', '?', '!', '.', ',', '…')
 
 fun isHiddenChar(char: Char): Boolean {
     return char == HIDDEN_CHARACTER
