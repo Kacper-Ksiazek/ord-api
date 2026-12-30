@@ -7,6 +7,7 @@ import com.ord.exceptions.RESTExceptionHandlerTest
 import com.ord.features.ai_explainer.ExplainPhraseKindTest
 import com.ord.openapi.TestOpenApiSpec
 import com.ord.security.TestSecurityRouteAccess
+import com.ord.shared.prompts.PromptTest
 import com.ord.stubs.ai.AIPromptParsingUtilsTest
 import com.ord.utils.TestEnumUtils
 import com.ord.utils.TestStringUtils
@@ -50,6 +51,7 @@ import org.junit.platform.suite.api.SuiteDisplayName
         WordFillGapsPromptFormatterTest::class,
         ExplainPhraseKindTest::class,
         AIPromptParsingUtilsTest::class,
+        PromptTest::class,
         TestEnumUtils::class,
         TestStringUtils::class,
     ]
