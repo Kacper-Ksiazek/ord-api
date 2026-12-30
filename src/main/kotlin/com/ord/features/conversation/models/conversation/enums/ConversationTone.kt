@@ -19,7 +19,7 @@ enum class ConversationTone(
         "Maintain a balanced, objective tone without being overly casual or formal. Be clear, direct, and matter-of-fact in your responses."
     ),
     ENCOURAGING(
-        "Be supportive, positive, and motivating. Celebrate progress, provide gentle corrections, and boost the learner's confidence throughout the conversation."
+        "Be supportive, positive, and motivating. Show interest in what the learner says and boost their confidence throughout the conversation."
     ),
     CHALLENGING(
         "Push the learner to think critically and express complex ideas. Ask thought-provoking questions and encourage deeper engagement with the topic."
