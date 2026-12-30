@@ -17,6 +17,7 @@ import com.ord.features.game.crossword.CrosswordInstructionTest
 import com.ord.features.progress.model.LevelProgressTest
 import com.ord.features.progress.model.StreakSummaryTest
 import com.ord.core.word.models.word_progress.ApplyReviewTest
+import com.ord.features.game.variants.shared.enums.WordAnswerScoreTest
 import com.ord.features.progress.model.GameXpTest
 import org.junit.platform.suite.api.SelectClasses
 import org.junit.platform.suite.api.SelectPackages
@@ -45,6 +46,7 @@ import org.junit.platform.suite.api.SuiteDisplayName
         RecencyBucketCalculatorTest::class,
         ConversationActivityCalculatorTest::class,
         ApplyReviewTest::class,
+        WordAnswerScoreTest::class,
         GameXpTest::class,
         LevelProgressTest::class,
         CrosswordInstructionTest::class,
