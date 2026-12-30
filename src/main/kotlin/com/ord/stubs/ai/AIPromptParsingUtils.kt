@@ -18,6 +18,15 @@ object AIPromptParsingUtils {
     private val AMOUNT_OF_QUESTIONS = Regex("""Generate\s+(\d+)\s+""", RegexOption.IGNORE_CASE)
     private val TOPIC_ID = Regex("""Topic ID:\s*([0-9a-fA-F-]{36})""")
 
+    fun hasConversationRoundSentences(prompt: String): Boolean =
+        "### SENTENCES OF THE STUDENT:\n\n1. " in prompt
+
+    fun hasConversationRoundMistakes(prompt: String): Boolean =
+        "### MISTAKES OF THE STUDENT:\n\n1. " in prompt
+
+    fun parseConversationRoundAnswer(prompt: String): String =
+        prompt.substringAfter("The student's answer: ").substringBefore("\n")
+
     fun parseNumberedWords(prompt: String): List<String> =
         NUMBERED_WORD_LINE.findAll(prompt).map { it.groupValues[1].trim() }.toList()
 

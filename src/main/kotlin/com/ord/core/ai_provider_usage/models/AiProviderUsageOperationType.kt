@@ -50,12 +50,14 @@ object AiProviderUsageOperationType {
             const val SENTENCES_WRITING = "GAME_GENERATE_SENTENCES_WRITING"
             const val WORDS_TYPING = "GAME_GENERATE_WORDS_TYPING"
             const val CROSSWORD = "GAME_GENERATE_CROSSWORD"
+            const val CONVERSATION_ROUND = "GAME_GENERATE_CONVERSATION_ROUND"
 
             fun createKey(gameTypeName: String): String = "GAME_GENERATE_$gameTypeName"
         }
 
         object Review {
             const val SENTENCES_WRITING = "GAME_REVIEW_SENTENCES_WRITING"
+            const val CONVERSATION_ROUND = "GAME_REVIEW_CONVERSATION_ROUND"
 
             fun createKey(gameTypeName: String): String = "GAME_REVIEW_$gameTypeName"
         }

@@ -36,6 +36,17 @@ class OngoingGameServiceImpl(
             .`as`(transactionalOperator::transactional)
     }
 
+    override fun <T : Any> lockAndRun(
+        ongoingGameId: UUID,
+        userId: UUID,
+        work: (OngoingGameEntity) -> Mono<T>
+    ): Mono<T> {
+        return repository.findByIdForUpdate(ongoingGameId, userId)
+            .switchIfEmpty(Mono.error(NotFoundException("Ongoing game $ongoingGameId not found")))
+            .flatMap(work)
+            .`as`(transactionalOperator::transactional)
+    }
+
     /** Must run inside [claimAndRun]: it does not remove the ongoing game itself. */
     override fun completeGame(
         ongoingGame: OngoingGameDTO<*>,

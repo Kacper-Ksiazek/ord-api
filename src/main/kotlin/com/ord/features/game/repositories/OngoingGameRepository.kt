@@ -15,4 +15,8 @@ interface OngoingGameRepository : UserResourceRepository<OngoingGameEntity> {
     @Modifying
     @Query("DELETE FROM ongoing_games WHERE id = :id AND user_id = :userId")
     fun claimById(id: UUID, userId: UUID): Mono<Long>
+
+    /** Locks the game until the surrounding transaction ends. */
+    @Query("SELECT * FROM ongoing_games WHERE id = :id AND user_id = :userId FOR UPDATE")
+    fun findByIdForUpdate(id: UUID, userId: UUID): Mono<OngoingGameEntity>
 }

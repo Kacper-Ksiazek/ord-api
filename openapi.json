@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "ORD API - Language Learning Platform",
-        "description": "# ORD API Documentation\n\nRESTful API for a comprehensive language learning platform with AI-powered features.\n\n---\n\n## \ud83d\udcda API Domains\n\n| Domain | Description | Endpoints & Features |\n|--------|-------------|----------------------|\n| **1. Core** | Foundation services for user management and authentication | \u2022 **Authentication** - OTP-based email authentication with HttpOnly session cookies<br>\u2022 **Users** - User profile management and account initialization<br>\u2022 **Language Proficiencies** - Multi-language support with proficiency tracking |\n| **2. Words** | Comprehensive vocabulary management with AI assistance | \u2022 **CRUD** - Create, read, update, and delete vocabulary words<br>\u2022 **AI Generation** - AI-powered word generation and enhancement<br>\u2022 **Details** - Detailed word information including examples and usage |\n| **3. Games** | Interactive learning games with various difficulty levels | \u2022 **General** - Start, cancel, and manage game sessions<br>\u2022 **Words Typing** - Type words quickly to improve recall and speed<br>\u2022 **Crossword** - Solve crossword puzzles with learned vocabulary<br>\u2022 **Sentences Writing** - Practice writing sentences using target words |\n| **4. Conversations** | AI-powered conversation practice with various scenarios | \u2022 **Management** - Create conversations, suggest topics, generate AI interlocutors<br>\u2022 **Ongoing Sessions** - Send messages, get AI responses, review user messages |\n| **5. Utility** | System utilities and health monitoring | \u2022 **Health Check** - Monitor application and database health status<br>\u2022 **AI Demo** - Test and demonstrate AI provider functionality |\n\n---\n\n## \ud83d\udd10 Authentication\n\nMost endpoints require a session cookie. To get started:\n\n1. **Request OTP** \u2192 `POST /api/v1/auth/otp-request` with your email\n2. **Verify OTP** \u2192 `POST /api/v1/auth/otp-verify` with the 6-digit code from email\n3. **Use API** \u2192 an opaque session token is stored in the `AUTH-TOKEN` HttpOnly cookie (sent automatically by browsers and HTTP clients with cookie jar support)\n\n**Swagger UI:** After otp-verify in the same browser session, authenticated requests work automatically. To set the cookie manually, click **Authorize** and enter the raw session token (no `Bearer` prefix).\n\n**HTTP clients (Bruno, curl):** Run otp-verify first; the `AUTH-TOKEN` cookie is stored in the client cookie jar (`curl -c/-b`).",
+        "description": "# ORD API Documentation\n\nRESTful API for a comprehensive language learning platform with AI-powered features.\n\n---\n\n## \ud83d\udcda API Domains\n\n| Domain | Description | Endpoints & Features |\n|--------|-------------|----------------------|\n| **1. Core** | Foundation services for user management and authentication | \u2022 **Authentication** - OTP-based email authentication with HttpOnly session cookies<br>\u2022 **Users** - User profile management and account initialization<br>\u2022 **Language Proficiencies** - Multi-language support with proficiency tracking |\n| **2. Words** | Comprehensive vocabulary management with AI assistance | \u2022 **CRUD** - Create, read, update, and delete vocabulary words<br>\u2022 **AI Generation** - AI-powered word generation and enhancement<br>\u2022 **Details** - Detailed word information including examples and usage |\n| **3. Games** | Interactive learning games with various difficulty levels | \u2022 **General** - Start, cancel, and manage game sessions<br>\u2022 **Words Typing** - Type words quickly to improve recall and speed<br>\u2022 **Crossword** - Solve crossword puzzles with learned vocabulary<br>\u2022 **Sentences Writing** - Practice writing sentences using target words<br>\u2022 **Conversation Round** - Practice mistakes and phrases from one conversation |\n| **4. Conversations** | AI-powered conversation practice with various scenarios | \u2022 **Management** - Create conversations, suggest topics, generate AI interlocutors<br>\u2022 **Ongoing Sessions** - Send messages, get AI responses, review user messages |\n| **5. Utility** | System utilities and health monitoring | \u2022 **Health Check** - Monitor application and database health status<br>\u2022 **AI Demo** - Test and demonstrate AI provider functionality |\n\n---\n\n## \ud83d\udd10 Authentication\n\nMost endpoints require a session cookie. To get started:\n\n1. **Request OTP** \u2192 `POST /api/v1/auth/otp-request` with your email\n2. **Verify OTP** \u2192 `POST /api/v1/auth/otp-verify` with the 6-digit code from email\n3. **Use API** \u2192 an opaque session token is stored in the `AUTH-TOKEN` HttpOnly cookie (sent automatically by browsers and HTTP clients with cookie jar support)\n\n**Swagger UI:** After otp-verify in the same browser session, authenticated requests work automatically. To set the cookie manually, click **Authorize** and enter the raw session token (no `Bearer` prefix).\n\n**HTTP clients (Bruno, curl):** Run otp-verify first; the `AUTH-TOKEN` cookie is stored in the client cookie jar (`curl -c/-b`).",
         "contact": {
             "name": "ORD API Team",
             "email": "support@ord-api.com"
@@ -127,6 +127,10 @@
         {
             "name": "4. Conversations: Ongoing Sessions",
             "description": "Manage active conversation sessions with real-time AI message exchange and feedback"
+        },
+        {
+            "name": "3. Games: Conversation Round",
+            "description": "Short practice round built from one conversation"
         },
         {
             "name": "4. Conversations: Management",
@@ -1294,6 +1298,153 @@
                 ]
             }
         },
+        "/api/v1/games/conversation-round/start": {
+            "post": {
+                "tags": [
+                    "3. Games: Conversation Round"
+                ],
+                "summary": "Start a conversation round",
+                "description": "Build 3 to 5 short cards from the mistakes, phrases and sentences of one conversation. Missed cards come first and completed ones are left out",
+                "operationId": "startConversationRound",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StartConversationRoundRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "400": {
+                        "description": "Invalid request data, or fewer than 3 cards can be made",
+                        "content": {}
+                    },
+                    "200": {
+                        "description": "Round started successfully",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StartedConversationRoundResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Conversation not found"
+                    },
+                    "502": {
+                        "description": "The AI cards failed and there are fewer than 3 cards without them. The same request can be sent again"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "auth-cookie": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/games/conversation-round/finish": {
+            "post": {
+                "tags": [
+                    "3. Games: Conversation Round"
+                ],
+                "summary": "Finish a conversation round",
+                "description": "Complete the round and receive the final score. Cards without a checked answer count as incorrect",
+                "operationId": "finishConversationRound",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FinishConversationRoundRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "400": {
+                        "description": "Invalid request data",
+                        "content": {}
+                    },
+                    "200": {
+                        "description": "Round finished successfully",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FinishedGameResponseListReviewedConversationRoundCard"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Game not found"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "auth-cookie": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/games/conversation-round/check-answer": {
+            "post": {
+                "tags": [
+                    "3. Games: Conversation Round"
+                ],
+                "summary": "Check the answer to one card",
+                "description": "There is one try per card: the first result is final and a repeated call returns it. A blank answer shows the correct one and counts as incorrect",
+                "operationId": "checkConversationRoundAnswer",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CheckConversationRoundAnswerRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "400": {
+                        "description": "Invalid request data",
+                        "content": {}
+                    },
+                    "200": {
+                        "description": "Answer checked successfully",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CheckedConversationRoundAnswerResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Game or card not found"
+                    },
+                    "502": {
+                        "description": "The AI review failed. Nothing is stored, so the same answer can be sent again"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "auth-cookie": []
+                    }
+                ]
+            }
+        },
         "/api/v1/games/cancel/{gameId}": {
             "post": {
                 "tags": [
@@ -1609,6 +1760,9 @@
                     "404": {
                         "description": "Conversation not found"
                     },
+                    "502": {
+                        "description": "The AI answer could not be used, nothing was saved"
+                    },
                     "401": {
                         "description": "Unauthorized"
                     }
@@ -1710,6 +1864,9 @@
                     "404": {
                         "description": "Conversation not found"
                     },
+                    "502": {
+                        "description": "The AI answer could not be used, nothing was saved"
+                    },
                     "401": {
                         "description": "Unauthorized"
                     }
@@ -1803,6 +1960,9 @@
                     },
                     "404": {
                         "description": "Conversation not found"
+                    },
+                    "502": {
+                        "description": "The AI answer could not be used, nothing was saved"
                     },
                     "401": {
                         "description": "Unauthorized"
@@ -5812,6 +5972,203 @@
                     }
                 }
             },
+            "StartConversationRoundRequest": {
+                "type": "object",
+                "properties": {
+                    "conversationId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "completedCardKeys": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "maxItems": 1000,
+                        "minItems": 0,
+                        "uniqueItems": true
+                    },
+                    "missedCardKeys": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "maxItems": 1000,
+                        "minItems": 0,
+                        "uniqueItems": true
+                    }
+                }
+            },
+            "ConversationRoundCard": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "FIX_MISTAKE",
+                            "FILL_GAP",
+                            "SAY_IT_BETTER",
+                            "SAME_RULE"
+                        ]
+                    },
+                    "sentence": {
+                        "type": "string"
+                    },
+                    "phrase": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "hint": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                }
+            },
+            "StartedConversationRoundResponse": {
+                "type": "object",
+                "properties": {
+                    "gameId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "instruction": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ConversationRoundCard"
+                        }
+                    }
+                }
+            },
+            "FinishConversationRoundRequest": {
+                "type": "object",
+                "properties": {
+                    "gameId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "duration": {
+                        "type": "string",
+                        "pattern": "^\\d{2}:\\d{2}:\\d{2}$"
+                    }
+                }
+            },
+            "FinishedGameResponseListReviewedConversationRoundCard": {
+                "type": "object",
+                "properties": {
+                    "score": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "maxScore": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "reviewedAnswers": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReviewedConversationRoundCard"
+                        }
+                    },
+                    "accuracy": {
+                        "type": "string"
+                    },
+                    "grade": {
+                        "type": "string",
+                        "enum": [
+                            "S",
+                            "A",
+                            "B",
+                            "C",
+                            "D",
+                            "NA"
+                        ]
+                    }
+                }
+            },
+            "ReviewedConversationRoundCard": {
+                "type": "object",
+                "properties": {
+                    "cardId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "FIX_MISTAKE",
+                            "FILL_GAP",
+                            "SAY_IT_BETTER",
+                            "SAME_RULE"
+                        ]
+                    },
+                    "score": {
+                        "type": "string",
+                        "enum": [
+                            "CORRECT",
+                            "HALF_CORRECT",
+                            "INCORRECT"
+                        ]
+                    }
+                }
+            },
+            "CheckConversationRoundAnswerRequest": {
+                "type": "object",
+                "properties": {
+                    "gameId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "cardId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "answer": {
+                        "type": "string",
+                        "maxLength": 1000,
+                        "minLength": 0
+                    }
+                }
+            },
+            "CheckedConversationRoundAnswerResponse": {
+                "type": "object",
+                "properties": {
+                    "cardId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "score": {
+                        "type": "string",
+                        "enum": [
+                            "CORRECT",
+                            "HALF_CORRECT",
+                            "INCORRECT"
+                        ]
+                    },
+                    "correctAnswer": {
+                        "type": "string"
+                    },
+                    "feedback": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                }
+            },
             "CancelGameRequest": {
                 "type": "object",
                 "properties": {
@@ -8316,7 +8673,17 @@
                 "enum": [
                     "WORDS_TYPING",
                     "CROSSWORD",
-                    "SENTENCES_WRITING"
+                    "SENTENCES_WRITING",
+                    "CONVERSATION_ROUND"
+                ]
+            },
+            "ConversationRoundCardType": {
+                "type": "string",
+                "enum": [
+                    "FIX_MISTAKE",
+                    "FILL_GAP",
+                    "SAY_IT_BETTER",
+                    "SAME_RULE"
                 ]
             },
             "CrosswordWordDirection": {
