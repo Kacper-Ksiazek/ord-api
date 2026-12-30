@@ -10,6 +10,8 @@ data class IdentifiableReviewedWordAnswer(
     val expectedAnswer: String,
     val userAnswer: String?,
     val score: WordAnswerScore,
+    val pointsEarned: Int? = null,
+    val maxPoints: Int? = null,
 )
 
 fun Set<IdentifiableReviewedWordAnswer>.calculatedWeightedModuleScore(

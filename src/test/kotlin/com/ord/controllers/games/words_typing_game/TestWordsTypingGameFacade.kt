@@ -553,6 +553,17 @@ class TestWordsTypingGameFacade @Autowired constructor(
             }
 
             @Test
+            fun `200 - Reviewed answers expose display points that sum to score`() {
+                val response = finishWordsTypingGame(numberOfProperAnswers = 9)
+
+                response.reviewedAnswers.all {
+                    it.pointsEarned != null && it.maxPoints != null && it.maxPoints!! > 0
+                } shouldBe true
+                response.reviewedAnswers.sumOf { it.pointsEarned!! } shouldBe response.score
+                response.reviewedAnswers.sumOf { it.maxPoints!! } shouldBe response.maxScore
+            }
+
+            @Test
             fun `200 - Grade can be achieved - A`() {
                 val response = finishWordsTypingGame(
                     numberOfProperAnswers = 15

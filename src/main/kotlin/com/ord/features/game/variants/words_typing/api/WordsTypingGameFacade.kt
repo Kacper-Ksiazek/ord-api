@@ -7,6 +7,7 @@ import com.ord.features.game.model.ongoing_game.enums.GameType
 import com.ord.features.game.variants.shared.api.GameFacadeBase
 import com.ord.features.game.variants.shared.dto.api_requests.StartGameRequest
 import com.ord.features.game.variants.shared.dto.api_responses.helpers.calculatedWeightedModuleScore
+import com.ord.features.game.variants.shared.dto.api_responses.helpers.withDisplayPoints
 import com.ord.features.game.variants.words_typing.ai.WordsTypingAIGenerateService
 import com.ord.features.game.variants.words_typing.dto.api_requests.FinishWordsTypingGameRequest
 import com.ord.features.game.variants.words_typing.dto.api_responses.FinishedWordsTypingGameResponse
@@ -102,7 +103,9 @@ class WordsTypingGameFacade(
                                         FinishedWordsTypingGameResponse(
                                             score = score,
                                             maxScore = GamesConfig.GameScoring.MaxScore.WORDS_TYPING,
-                                            reviewedAnswers = reviewedQuestions
+                                            reviewedAnswers = reviewedQuestions.withDisplayPoints(
+                                                GamesConfig.GameScoring.MaxScore.WORDS_TYPING
+                                            ),
                                         )
                                     )
                                 })
