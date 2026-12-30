@@ -85,6 +85,7 @@ load_api_env() {
 	export ENV_TEST_PROPERTY="${ENV_TEST_PROPERTY:-1test1}"
 	export PORT="${PORT:-$API_PORT}"
 	export SENTRY_DSN="${SENTRY_DSN:-}"
+	export SENTRY_ENABLED="${SENTRY_ENABLED:-false}"
 	export SENTRY_ENVIRONMENT="${SENTRY_ENVIRONMENT:-development}"
 	export SENTRY_DEBUG="${SENTRY_DEBUG:-false}"
 	export SENTRY_TRACES_SAMPLE_RATE="${SENTRY_TRACES_SAMPLE_RATE:-0.0}"
