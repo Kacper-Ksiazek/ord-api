@@ -24,7 +24,7 @@ class JakartaAssertionExceptionsHandlers {
                 errors = listOf(
                     FieldError(
                         field = "body",
-                        errorMessage = e.toString(),
+                        errorMessage = "Invalid JSON format in request body",
                     )
                 )
             ),

@@ -11,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.test.web.reactive.server.WebTestClient
 import java.nio.file.Path
+import java.time.Duration
 import kotlin.io.path.readText
 
 @DisplayName("- OpenAPI contract")
@@ -43,7 +44,11 @@ class TestOpenApiSpec @Autowired constructor(
     }
 
     private fun fetchLiveOpenApiSpec(): JsonNode =
+        // The first request builds the whole spec, which can take over the default 5 s on a busy CI runner.
         webClient
+            .mutate()
+            .responseTimeout(Duration.ofSeconds(30))
+            .build()
             .get()
             .uri("/v3/api-docs")
             .headers { headers -> headers.setBasicAuth(swaggerUsername, swaggerPassword) }

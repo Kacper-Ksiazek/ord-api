@@ -3,14 +3,17 @@ package com.ord
 import com.ord.core.ai_provider.OpenAIRetryPolicyTest
 import com.ord.core.auth.email.OtpEmailCopyCatalogTest
 import com.ord.core.word.api.ai.WordFillGapsPromptFormatterTest
+import com.ord.exceptions.RESTExceptionHandlerTest
 import com.ord.features.ai_explainer.ExplainPhraseKindTest
 import com.ord.openapi.TestOpenApiSpec
 import com.ord.security.TestSecurityRouteAccess
+import com.ord.shared.prompts.PromptTest
 import com.ord.stubs.ai.AIPromptParsingUtilsTest
 import com.ord.utils.TestEnumUtils
 import com.ord.utils.TestStringUtils
 import com.ord.features.conversation.models.conversation.RecencyBucketCalculatorTest
 import com.ord.features.conversation.models.conversation_activity.ConversationActivityCalculatorTest
+import com.ord.features.game.crossword.CrosswordInstructionTest
 import com.ord.features.game.variants.conversation_round.cards.ConversationRoundPlanTest
 import com.ord.features.progress.model.LevelProgressTest
 import com.ord.features.progress.model.StreakSummaryTest
@@ -40,6 +43,7 @@ import org.junit.platform.suite.api.SuiteDisplayName
         OtpEmailCopyCatalogTest::class,
         TestOpenApiSpec::class,
         TestSecurityRouteAccess::class,
+        RESTExceptionHandlerTest::class,
         RecencyBucketCalculatorTest::class,
         ConversationActivityCalculatorTest::class,
         ApplyReviewTest::class,
@@ -47,11 +51,13 @@ import org.junit.platform.suite.api.SuiteDisplayName
         WordAnswerScoreTest::class,
         GameXpTest::class,
         LevelProgressTest::class,
+        CrosswordInstructionTest::class,
         StreakSummaryTest::class,
         OpenAIRetryPolicyTest::class,
         WordFillGapsPromptFormatterTest::class,
         ExplainPhraseKindTest::class,
         AIPromptParsingUtilsTest::class,
+        PromptTest::class,
         TestEnumUtils::class,
         TestStringUtils::class,
     ]

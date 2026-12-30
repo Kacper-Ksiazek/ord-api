@@ -86,8 +86,9 @@ data class CrosswordInstruction(
                 // Skip special characters
                 if (finalWordLetter.value.isSpecial()) return@forEach
 
-                // 2. Find all words on the board that contain the letter
-                val allWordsContainingLetter = instruction.questions.filter { it.word.contains(finalWordLetter.value) }
+                // 2. Find all words on the board that contain the letter; the AI may write the final word in capitals
+                val allWordsContainingLetter = instruction.questions
+                    .filter { it.word.contains(finalWordLetter.value, ignoreCase = true) }
 
                 if (allWordsContainingLetter.isEmpty()) {
                     indexesOfUnmatchedLetters.add(finalWordLetter.index)
@@ -98,7 +99,8 @@ data class CrosswordInstruction(
                 val randomWord: CrosswordQuestion = allWordsContainingLetter.random()
 
                 // 4. Find all locations of the letter in the word
-                val locationsOfLetter = randomWord.word.withIndex().filter { it.value == finalWordLetter.value }
+                val locationsOfLetter = randomWord.word.withIndex()
+                    .filter { it.value.equals(finalWordLetter.value, ignoreCase = true) }
 
                 // 5. If there are no locations, add the index of the letter to the list of unmatched letters
                 if (locationsOfLetter.isEmpty()) {
