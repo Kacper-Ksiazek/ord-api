@@ -51,7 +51,7 @@ class TestConversationPracticeFacade @Autowired constructor(
     aiProviderUsageRepository = aiProviderUsageRepository
 ) {
 
-    private fun reviewRequest(conversationId: UUID, answer: String = "I've been wanting to read") =
+    private fun reviewRequest(conversationId: UUID, answer: String = "I have really been wanting to read") =
         ReviewPracticeAnswerRequest(
             conversationId = conversationId,
             sentence = "I'm really been wanting to read more.",
