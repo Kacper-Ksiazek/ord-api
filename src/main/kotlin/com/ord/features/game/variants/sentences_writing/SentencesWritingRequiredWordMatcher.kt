@@ -29,6 +29,7 @@ object SentencesWritingRequiredWordMatcher {
 
     private fun tokenPattern(token: String): Regex {
         val escaped = Regex.escape(token)
-        return Regex("(?<![\\p{L}\\d])$escaped(?![\\p{L}\\d])", RegexOption.IGNORE_CASE)
+        // Allow inflected forms (e.g. infringe → infringed) while rejecting embedded substrings (pineapple ≠ apple).
+        return Regex("(?<![\\p{L}\\d])$escaped[\\p{L}]*(?![\\p{L}\\d])", RegexOption.IGNORE_CASE)
     }
 }

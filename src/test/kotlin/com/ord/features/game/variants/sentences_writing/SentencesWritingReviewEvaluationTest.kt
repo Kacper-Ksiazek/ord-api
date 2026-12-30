@@ -54,6 +54,14 @@ class SentencesWritingReviewEvaluationTest {
                 "vocational school",
             ) shouldBe true
         }
+
+        @Test
+        fun `accepts inflected forms of the target word`() {
+            SentencesWritingRequiredWordMatcher.containsRequiredWord(
+                "It clearly infringed on our trust and personal boundaries.",
+                "infringe",
+            ) shouldBe true
+        }
     }
 
     @Nested
