@@ -16,6 +16,7 @@ import com.ord.features.conversation.api.facades.helpers.ai_responses.openai.Ope
 import com.ord.features.conversation.api.requests.GenerateAIInterlocutorDataRequest
 import com.ord.features.conversation.api.requests.SuggestConversationTopicRequest
 import com.ord.features.conversation.models.conversation.enums.ConversationAIBotAvatar
+import com.ord.features.conversation.services.AIInterlocutorAvatarSelector
 import com.ord.features.conversation.services.ConversationService
 import com.ord.shared.prompts.AvailablePrompts
 import com.ord.shared.prompts.Prompt
@@ -120,10 +121,12 @@ class ConversationAuxiliaryFacadeImpl(
                     allRecentInterlocutors.joinToString(separator = "\n")
                 }
 
-                val availableAvatars = ConversationAIBotAvatar.getSelectableAvatars()
-                    .joinToString(separator = "\n") { avatar ->
-                        "- ${avatar.id} (${avatar.gender}): ${avatar.description}"
-                    }
+                val recentAvatarIds = buildSet {
+                    body.recentInterlocutors?.forEach { add(it.avatarId) }
+                    recentConversationsFromDB.forEach { add(it.avatarId) }
+                }
+
+                val selectedAvatar = AIInterlocutorAvatarSelector.selectAvatar(recentAvatarIds)
 
                 val prompt = Prompt(
                     variant = AvailablePrompts.CONVERSATION_GENERATE_AI_INTERLOCUTOR,
@@ -135,7 +138,9 @@ class ConversationAuxiliaryFacadeImpl(
                         "typeExplanation" to body.conversationType.contextForAI,
                         "additionalContext" to (body.additionalContext ?: "NONE"),
                         "recentInterlocutors" to formattedRecentInterlocutors,
-                        "availableAvatars" to availableAvatars
+                        "selectedAvatarId" to selectedAvatar.id,
+                        "selectedAvatarGender" to selectedAvatar.gender.toString(),
+                        "selectedAvatarDescription" to selectedAvatar.description,
                     )
                 )
 
@@ -147,22 +152,24 @@ class ConversationAuxiliaryFacadeImpl(
                         gptTokensUsageLogKey = AiProviderUsageOperationType.Conversation.GENERATE_INTERLOCUTOR,
                         structuredOutput = prompt.variant.structuredOutput,
                         validateResponseBody = { openAIResponse ->
-                            // Validate that toDomain() succeeds - if not, trigger retry
-                            try {
-                                openAIResponse?.toDomain()
-                                true // Validation passed
-                            } catch (e: IllegalArgumentException) {
+                            val name = openAIResponse?.name?.trim().orEmpty()
+                            if (name.isBlank()) {
                                 logger.warn(
-                                    "Failed to parse AI interlocutor response. " +
-                                    "Received invalid avatarId: '{}'. Triggering retry. Error: {}",
-                                    openAIResponse?.avatarId,
-                                    e.message
+                                    "AI interlocutor response had blank name for avatar {}. Triggering retry.",
+                                    selectedAvatar.id,
                                 )
-                                false // Validation failed - triggers retry in OpenAIAPIClientService
+                                false
+                            } else {
+                                true
                             }
                         }
                     )
-                    .map { it.toDomain() }
+                    .map { openAIResponse ->
+                        GeneratedAIInterlocutorData(
+                            name = openAIResponse.name.trim(),
+                            avatarId = selectedAvatar,
+                        )
+                    }
                     .onErrorResume { error ->
                         // Final fallback: if all retries fail, return a default interlocutor
                         // This prevents 500 errors while alerting us to the issue

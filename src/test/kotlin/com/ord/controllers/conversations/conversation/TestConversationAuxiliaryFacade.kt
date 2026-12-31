@@ -11,6 +11,7 @@ import com.ord.features.conversation.api.requests.GenerateAIInterlocutorDataRequ
 import com.ord.features.conversation.api.requests.SuggestConversationTopicRequest
 import com.ord.features.conversation.api.requests.dto.RecentInterlocutorInfo
 import com.ord.features.conversation.models.conversation.enums.ConversationType
+import com.ord.features.conversation.services.AIInterlocutorGenderConsistency
 import com.ord.features.conversation.repositories.ConversationRepository
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -56,6 +57,33 @@ class TestConversationAuxiliaryFacade @Autowired constructor(
         @Nested
         @DisplayName("Positive")
         inner class Positive {
+            @Test
+            fun `200 - interlocutor name always matches server-selected avatar gender`() {
+                val authenticatedUser = mockAuthenticatedUser(
+                    languages = mapOf(TestData.LANGUAGE to LanguageProficiencyLevel.B2)
+                )
+
+                val request = GenerateAIInterlocutorDataRequest(
+                    topic = TestData.TOPIC,
+                    additionalContext = null,
+                    conversationType = TestData.TYPE,
+                    language = TestData.LANGUAGE,
+                )
+
+                repeat(24) {
+                    val response = conversationAPIClient.generateAIInterlocutor(
+                        body = request,
+                        user = authenticatedUser,
+                    )
+
+                    response.status shouldBe HttpStatus.OK
+                    val interlocutor = response.body!!
+                    AIInterlocutorGenderConsistency.assertStubbedNameMatchesAvatarGender(interlocutor)
+                }
+
+                assertAiProviderUsageLogCreated(authenticatedUser.userInfo.id, "CONVERSATION_GENERATE_INTERLOCUTOR")
+            }
+
             @Test
             fun `200 - should generate AI interlocutor data with additional context`() {
                 val authenticatedUser = mockAuthenticatedUser(

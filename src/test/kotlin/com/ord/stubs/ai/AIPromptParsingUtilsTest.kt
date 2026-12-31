@@ -59,4 +59,18 @@ class AIPromptParsingUtilsTest {
             ),
         )
     }
+
+    @Test
+    fun `parseSelectedAvatarGender and id should read fixed avatar section from interlocutor prompt`() {
+        val prompt = """
+            ### SELECTED AVATAR (fixed — do not change):
+
+            - **Avatar ID**: AVATAR_DELTA
+            - **Gender**: MALE
+            - **Appearance**: Man with neatly combed blonde hair
+        """.trimIndent()
+
+        AIPromptParsingUtils.parseSelectedAvatarId(prompt) shouldBe "AVATAR_DELTA"
+        AIPromptParsingUtils.parseSelectedAvatarGender(prompt) shouldBe "MALE"
+    }
 }
