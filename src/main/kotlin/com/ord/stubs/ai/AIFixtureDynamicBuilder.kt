@@ -23,6 +23,7 @@ import com.ord.features.game.variants.sentences_writing.ai.dto.review.openai.Ope
 import com.ord.features.game.variants.sentences_writing.ai.dto.review.openai.OpenAISentencesWritingReview
 import com.ord.features.game.variants.words_typing.ai.dto.openai.OpenAIWordPair
 import com.ord.features.game.variants.words_typing.ai.dto.openai.OpenAIWordsTyping
+import com.ord.features.conversation.api.facades.helpers.ai_responses.openai.OpenAIGeneratedAIInterlocutor
 import com.ord.core.word.api.ai.responses.openai.OpenAIWordFillGapsBatch
 import com.ord.core.word.api.ai.responses.openai.OpenAIWordFillGapsItem
 import com.ord.stubs.ai.dto.ArrayStreamFixture
@@ -76,6 +77,9 @@ class AIFixtureDynamicBuilder(
 
             AiProviderUsageOperationType.Game.Review.CONVERSATION_ROUND ->
                 buildConversationRoundReview(prompt)
+
+            AiProviderUsageOperationType.Conversation.GENERATE_INTERLOCUTOR ->
+                buildInterlocutorName(prompt)
 
             else -> null
         }
@@ -288,6 +292,16 @@ class AIFixtureDynamicBuilder(
         )
     }
 
+    private fun buildInterlocutorName(prompt: String): OpenAIGeneratedAIInterlocutor {
+        val gender = AIPromptParsingUtils.parseSelectedAvatarGender(prompt)
+        val name = when (gender?.uppercase()) {
+            "FEMALE" -> "Imogen Fletcher"
+            "MALE" -> "James Mitchell"
+            else -> "Alex Morgan"
+        }
+        return OpenAIGeneratedAIInterlocutor(name = name)
+    }
+
     /** Lets a test ask for an AI failure through the learner's text. */
     private fun failWhenRequested(prompt: String) {
         if (AI_FAILURE_MARKER in prompt) throw BadGatewayException("Stub AI failure requested by the prompt")
@@ -317,6 +331,7 @@ private object AIFixtureRegistryDynamicKeys {
         AiProviderUsageOperationType.Game.Review.SENTENCES_WRITING,
         AiProviderUsageOperationType.Game.Generate.CONVERSATION_ROUND,
         AiProviderUsageOperationType.Game.Review.CONVERSATION_ROUND,
+        AiProviderUsageOperationType.Conversation.GENERATE_INTERLOCUTOR,
     )
 
     fun isDynamic(operationKey: String): Boolean = operationKey in dynamicKeys

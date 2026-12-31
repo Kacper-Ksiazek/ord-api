@@ -12,6 +12,7 @@ import com.ord.stubs.ai.AIPromptParsingUtilsTest
 import com.ord.utils.TestEnumUtils
 import com.ord.utils.TestStringUtils
 import com.ord.features.conversation.models.conversation.RecencyBucketCalculatorTest
+import com.ord.features.conversation.services.AIInterlocutorAvatarSelectorTest
 import com.ord.features.conversation.models.ai_message_tips.LearningTipNativeLanguageEquivalentSanitizerTest
 import com.ord.features.conversation.models.conversation_activity.ConversationActivityCalculatorTest
 import com.ord.features.game.crossword.CrosswordInstructionTest
@@ -49,6 +50,7 @@ import org.junit.platform.suite.api.SuiteDisplayName
         TestSecurityRouteAccess::class,
         RESTExceptionHandlerTest::class,
         RecencyBucketCalculatorTest::class,
+        AIInterlocutorAvatarSelectorTest::class,
         ConversationActivityCalculatorTest::class,
         LearningTipNativeLanguageEquivalentSanitizerTest::class,
         ApplyReviewTest::class,

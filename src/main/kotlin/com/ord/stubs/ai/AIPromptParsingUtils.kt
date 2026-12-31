@@ -17,6 +17,8 @@ object AIPromptParsingUtils {
     private val TARGET_WORD = Regex("""Target Word:\s*(.+)""", RegexOption.MULTILINE)
     private val AMOUNT_OF_QUESTIONS = Regex("""Generate\s+(\d+)\s+""", RegexOption.IGNORE_CASE)
     private val TOPIC_ID = Regex("""Topic ID:\s*([0-9a-fA-F-]{36})""")
+    private val SELECTED_AVATAR_GENDER = Regex("""- \*\*Gender\*\*:\s*(\w+)""")
+    private val SELECTED_AVATAR_ID = Regex("""- \*\*Avatar ID\*\*:\s*(\w+)""")
 
     fun hasConversationRoundSentences(prompt: String): Boolean =
         "### SENTENCES OF THE STUDENT:\n\n1. " in prompt
@@ -144,4 +146,10 @@ object AIPromptParsingUtils {
             )
         }
     }
+
+    fun parseSelectedAvatarGender(prompt: String): String? =
+        SELECTED_AVATAR_GENDER.find(prompt)?.groupValues?.get(1)?.trim()
+
+    fun parseSelectedAvatarId(prompt: String): String? =
+        SELECTED_AVATAR_ID.find(prompt)?.groupValues?.get(1)?.trim()
 }

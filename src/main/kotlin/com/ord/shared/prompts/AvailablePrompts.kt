@@ -5,7 +5,7 @@ import com.ord.shared.prompts.structured_outputs.features.ai_explainer.aiExplain
 import com.ord.shared.prompts.structured_outputs.features.ai_explainer.aiExplainerEnhancePromptSchema
 import com.ord.shared.prompts.structured_outputs.features.ai_explainer.aiExplainerSuggestActionsSchema
 import com.ord.shared.prompts.structured_outputs.features.conversation.aiMessageLearningTipsSchema
-import com.ord.shared.prompts.structured_outputs.features.conversation.generatedAIInterlocutorSchema
+import com.ord.shared.prompts.structured_outputs.features.conversation.generatedAIInterlocutorNameSchema
 import com.ord.shared.prompts.structured_outputs.features.conversation.reviewedPracticeAnswerSchema
 import com.ord.shared.prompts.structured_outputs.features.conversation.reviewedUserConversationMessageSchema
 import com.ord.shared.prompts.structured_outputs.features.conversation.suggestedConversationRepliesSchema
@@ -26,7 +26,7 @@ enum class AvailablePrompts(
     CONVERSATION_SUGGEST_TOPIC(resourcePath = "conversation/suggest_conversation_topic.md"),
     CONVERSATION_GENERATE_AI_INTERLOCUTOR(
         resourcePath = "conversation/generate_ai_interlocutor.md",
-        structuredOutput = generatedAIInterlocutorSchema
+        structuredOutput = generatedAIInterlocutorNameSchema
     ),
 
     CONVERSATION_REQUEST_AI_RESPONSE(resourcePath = "conversation/respond_in_conversation.md"),

@@ -39,6 +39,7 @@ class AIFixtureRegistry {
         AIFixtureEntry(
             operationKey = AiProviderUsageOperationType.Conversation.GENERATE_INTERLOCUTOR,
             type = AIFixtureType.STRUCTURED,
+            isDynamic = true,
             resourcePath = "stubs/ai/openai/conversation/CONVERSATION_GENERATE_INTERLOCUTOR.json",
         ),
         AIFixtureEntry(
