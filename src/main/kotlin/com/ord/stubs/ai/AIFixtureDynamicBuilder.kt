@@ -294,10 +294,29 @@ class AIFixtureDynamicBuilder(
 
     private fun buildInterlocutorName(prompt: String): OpenAIGeneratedAIInterlocutor {
         val gender = AIPromptParsingUtils.parseSelectedAvatarGender(prompt)
-        val name = when (gender?.uppercase()) {
-            "FEMALE" -> "Imogen Fletcher"
-            "MALE" -> "James Mitchell"
-            else -> "Alex Morgan"
+        val recentNames = AIPromptParsingUtils.parseRecentInterlocutorNames(prompt)
+        val pickedGender = when (gender?.uppercase()) {
+            "FEMALE" -> com.ord.core.user.model.enums.Gender.FEMALE
+            "MALE" -> com.ord.core.user.model.enums.Gender.MALE
+            else -> com.ord.core.user.model.enums.Gender.MALE
+        }
+        // Stub simulates duplicate LLM surnames unless the server retry/fallback path runs — return
+        // "Bennett" once when recent is empty to exercise validation in integration tests.
+        val duplicateLlmName = when (pickedGender) {
+            com.ord.core.user.model.enums.Gender.FEMALE -> "Amara Bennett"
+            com.ord.core.user.model.enums.Gender.MALE -> "Oliver Bennett"
+        }
+        val name = if (
+            recentNames.isEmpty() &&
+            AIPromptParsingUtils.parseNameGenerationAttempt(prompt) == 1
+        ) {
+            duplicateLlmName
+        } else {
+            com.ord.features.conversation.services.AIInterlocutorFallbackNamePicker.pick(
+                gender = pickedGender,
+                recentNames = recentNames,
+                random = kotlin.random.Random(AIPromptParsingUtils.parseSelectedAvatarId(prompt).hashCode()),
+            )
         }
         return OpenAIGeneratedAIInterlocutor(name = name)
     }

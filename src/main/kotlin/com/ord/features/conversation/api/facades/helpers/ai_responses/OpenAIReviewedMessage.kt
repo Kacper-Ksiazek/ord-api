@@ -1,5 +1,6 @@
 package com.ord.features.conversation.api.facades.helpers.ai_responses
 
+import com.ord.features.conversation.models.conversation_user_message_analysis.ConversationUserMessageAnalysisSanitizer
 import com.ord.features.conversation.models.conversation_user_message_analysis.enums.ConversationMessageSuggestionType
 import com.ord.features.conversation.models.conversation_user_message_analysis.jsonb.ConversationMessageMistake
 import com.ord.features.conversation.models.conversation_user_message_analysis.jsonb.ConversationMessageStrength
@@ -36,7 +37,7 @@ data class OpenAIReviewedMessage(
      */
     fun toDomain(): ConversationUserMessageAnalysisPayload {
         val isSabotage = sabotage.isNotEmpty()
-        return ConversationUserMessageAnalysisPayload(
+        val payload = ConversationUserMessageAnalysisPayload(
             isSabotage = isSabotage,
             correctedMessage = if (isSabotage) null else correctedMessage.ifEmpty { null },
             tutorComment = tutorComment,
@@ -48,6 +49,7 @@ data class OpenAIReviewedMessage(
             strengths = if (isSabotage) emptySet() else strengths.toSet(),
             suggestions = if (isSabotage) emptySet() else suggestions.map { it.toDomain() }.toSet()
         )
+        return ConversationUserMessageAnalysisSanitizer.sanitize(payload)
     }
 }
 

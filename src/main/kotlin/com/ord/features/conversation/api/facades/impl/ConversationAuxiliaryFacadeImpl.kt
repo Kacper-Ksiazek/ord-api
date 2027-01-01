@@ -17,6 +17,8 @@ import com.ord.features.conversation.api.requests.GenerateAIInterlocutorDataRequ
 import com.ord.features.conversation.api.requests.SuggestConversationTopicRequest
 import com.ord.features.conversation.models.conversation.enums.ConversationAIBotAvatar
 import com.ord.features.conversation.services.AIInterlocutorAvatarSelector
+import com.ord.features.conversation.services.AIInterlocutorFallbackNamePicker
+import com.ord.features.conversation.services.AIInterlocutorNameValidator
 import com.ord.features.conversation.services.ConversationService
 import com.ord.shared.prompts.AvailablePrompts
 import com.ord.shared.prompts.Prompt
@@ -34,6 +36,10 @@ class ConversationAuxiliaryFacadeImpl(
     private val aiProviderUsageService: AiProviderUsageService,
 ) : ConversationAuxiliaryFacade {
     private val logger = LoggerFactory.getLogger(ConversationAuxiliaryFacadeImpl::class.java)
+
+    companion object {
+        private const val MAX_INTERLOCUTOR_NAME_ATTEMPTS = 3
+    }
     private val objectMapper: JsonMapper = OrdJsonMapper.instance.rebuild()
         .enable(JsonReadFeature.ALLOW_SINGLE_QUOTES)
         .build()
@@ -128,48 +134,78 @@ class ConversationAuxiliaryFacadeImpl(
 
                 val selectedAvatar = AIInterlocutorAvatarSelector.selectAvatar(recentAvatarIds)
 
-                val prompt = Prompt(
-                    variant = AvailablePrompts.CONVERSATION_GENERATE_AI_INTERLOCUTOR,
-                    params = mapOf(
-                        "language" to body.language.toString(),
-                        "level" to languageProficiency.level.toString(),
-                        "topic" to body.topic,
-                        "type" to body.conversationType.toString(),
-                        "typeExplanation" to body.conversationType.contextForAI,
-                        "additionalContext" to (body.additionalContext ?: "NONE"),
-                        "recentInterlocutors" to formattedRecentInterlocutors,
-                        "selectedAvatarId" to selectedAvatar.id,
-                        "selectedAvatarGender" to selectedAvatar.gender.toString(),
-                        "selectedAvatarDescription" to selectedAvatar.description,
-                    )
-                )
+                val recentFullNames = buildList {
+                    body.recentInterlocutors?.forEach { add(it.name) }
+                    recentConversationsFromDB.forEach { add(it.name) }
+                }
 
-                openAIStreamClientService
-                    .makeRequest(
-                        prompt = prompt.toString(),
-                        aiResponseType = object : TypeReference<OpenAIGeneratedAIInterlocutor>() {},
-                        userId = userId,
-                        gptTokensUsageLogKey = AiProviderUsageOperationType.Conversation.GENERATE_INTERLOCUTOR,
-                        structuredOutput = prompt.variant.structuredOutput,
-                        validateResponseBody = { openAIResponse ->
-                            val name = openAIResponse?.name?.trim().orEmpty()
-                            if (name.isBlank()) {
+                fun generateNameAttempt(attempt: Int): Mono<GeneratedAIInterlocutorData> {
+                    val prompt = Prompt(
+                        variant = AvailablePrompts.CONVERSATION_GENERATE_AI_INTERLOCUTOR,
+                        params = mapOf(
+                            "language" to body.language.toString(),
+                            "level" to languageProficiency.level.toString(),
+                            "topic" to body.topic,
+                            "type" to body.conversationType.toString(),
+                            "typeExplanation" to body.conversationType.contextForAI,
+                            "additionalContext" to (body.additionalContext ?: "NONE"),
+                            "recentInterlocutors" to formattedRecentInterlocutors,
+                            "selectedAvatarId" to selectedAvatar.id,
+                            "selectedAvatarGender" to selectedAvatar.gender.toString(),
+                            "selectedAvatarDescription" to selectedAvatar.description,
+                            "nameGenerationAttempt" to attempt.toString(),
+                        )
+                    )
+
+                    return openAIStreamClientService
+                        .makeRequest(
+                            prompt = prompt.toString(),
+                            aiResponseType = object : TypeReference<OpenAIGeneratedAIInterlocutor>() {},
+                            userId = userId,
+                            gptTokensUsageLogKey = AiProviderUsageOperationType.Conversation.GENERATE_INTERLOCUTOR,
+                            structuredOutput = prompt.variant.structuredOutput,
+                            validateResponseBody = { openAIResponse ->
+                                openAIResponse?.name?.trim().orEmpty().isNotBlank()
+                            }
+                        )
+                        .flatMap { openAIResponse ->
+                            val name = openAIResponse.name.trim()
+                            if (AIInterlocutorNameValidator.isAcceptable(name, recentFullNames)) {
+                                Mono.just(
+                                    GeneratedAIInterlocutorData(
+                                        name = name,
+                                        avatarId = selectedAvatar,
+                                    )
+                                )
+                            } else if (attempt < MAX_INTERLOCUTOR_NAME_ATTEMPTS) {
                                 logger.warn(
-                                    "AI interlocutor response had blank name for avatar {}. Triggering retry.",
+                                    "AI interlocutor name '{}' duplicates recent names for avatar {}. Retrying (attempt {}).",
+                                    name,
+                                    selectedAvatar.id,
+                                    attempt + 1,
+                                )
+                                generateNameAttempt(attempt + 1)
+                            } else {
+                                val fallback = AIInterlocutorFallbackNamePicker.pick(
+                                    gender = selectedAvatar.gender,
+                                    recentNames = recentFullNames,
+                                )
+                                logger.warn(
+                                    "Using fallback interlocutor name '{}' after duplicate LLM names for avatar {}.",
+                                    fallback,
                                     selectedAvatar.id,
                                 )
-                                false
-                            } else {
-                                true
+                                Mono.just(
+                                    GeneratedAIInterlocutorData(
+                                        name = fallback,
+                                        avatarId = selectedAvatar,
+                                    )
+                                )
                             }
                         }
-                    )
-                    .map { openAIResponse ->
-                        GeneratedAIInterlocutorData(
-                            name = openAIResponse.name.trim(),
-                            avatarId = selectedAvatar,
-                        )
-                    }
+                }
+
+                generateNameAttempt(attempt = 1)
                     .onErrorResume { error ->
                         // Final fallback: if all retries fail, return a default interlocutor
                         // This prevents 500 errors while alerting us to the issue

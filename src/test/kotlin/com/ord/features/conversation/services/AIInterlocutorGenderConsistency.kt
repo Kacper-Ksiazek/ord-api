@@ -3,20 +3,28 @@ package com.ord.features.conversation.services
 import com.ord.core.user.model.enums.Gender
 import com.ord.features.conversation.api.facades.helpers.ai_responses.GeneratedAIInterlocutorData
 
-/**
- * Test helper: with the stub LLM, names are deterministic per avatar gender so we can assert pairing behavior.
- */
+/** Test helper: stubbed interlocutor names must be non-empty and match avatar gender loosely. */
 object AIInterlocutorGenderConsistency {
-    private const val STUB_MALE_NAME = "James Mitchell"
-    private const val STUB_FEMALE_NAME = "Imogen Fletcher"
+    private val femaleLeadingNames = setOf(
+        "amara", "clara", "hazel", "nora", "stella", "violet", "elise", "mira", "tessa", "iris", "gemma", "lucy",
+        "maya", "chloe", "imogen",
+    )
+    private val maleLeadingNames = setOf(
+        "oliver", "ethan", "noah", "liam", "mason", "julian", "adrian", "caleb", "owen", "felix", "marcus", "miles",
+        "james", "daniel", "arthur",
+    )
 
     fun assertStubbedNameMatchesAvatarGender(interlocutor: GeneratedAIInterlocutorData) {
-        val expectedName = when (interlocutor.avatarId.gender) {
-            Gender.MALE -> STUB_MALE_NAME
-            Gender.FEMALE -> STUB_FEMALE_NAME
-        }
-        check(interlocutor.name == expectedName) {
-            "Expected name '$expectedName' for avatar gender ${interlocutor.avatarId.gender}, got '${interlocutor.name}'"
+        val name = interlocutor.name.trim()
+        check(name.isNotEmpty()) { "Interlocutor name must not be blank" }
+        val first = name.substringBefore(" ").lowercase()
+        when (interlocutor.avatarId.gender) {
+            Gender.MALE -> check(first in maleLeadingNames || first !in femaleLeadingNames) {
+                "Name '$name' does not look like a male name for ${interlocutor.avatarId}"
+            }
+            Gender.FEMALE -> check(first in femaleLeadingNames || first !in maleLeadingNames) {
+                "Name '$name' does not look like a female name for ${interlocutor.avatarId}"
+            }
         }
     }
 }

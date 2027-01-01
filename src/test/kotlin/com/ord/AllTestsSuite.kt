@@ -13,6 +13,10 @@ import com.ord.utils.TestEnumUtils
 import com.ord.utils.TestStringUtils
 import com.ord.features.conversation.models.conversation.RecencyBucketCalculatorTest
 import com.ord.features.conversation.services.AIInterlocutorAvatarSelectorTest
+import com.ord.features.conversation.services.AIInterlocutorNameValidatorTest
+import com.ord.features.conversation.services.SequentialInterlocutorAvatarSelectionTest
+import com.ord.audit.ProductionAuditEvidenceTest
+import com.ord.features.conversation.models.conversation_user_message_analysis.ConversationUserMessageAnalysisSanitizerTest
 import com.ord.features.conversation.models.ai_message_tips.LearningTipNativeLanguageEquivalentSanitizerTest
 import com.ord.features.conversation.models.conversation_activity.ConversationActivityCalculatorTest
 import com.ord.features.game.crossword.CrosswordInstructionTest
@@ -51,6 +55,10 @@ import org.junit.platform.suite.api.SuiteDisplayName
         RESTExceptionHandlerTest::class,
         RecencyBucketCalculatorTest::class,
         AIInterlocutorAvatarSelectorTest::class,
+        AIInterlocutorNameValidatorTest::class,
+        SequentialInterlocutorAvatarSelectionTest::class,
+        ConversationUserMessageAnalysisSanitizerTest::class,
+        ProductionAuditEvidenceTest::class,
         ConversationActivityCalculatorTest::class,
         LearningTipNativeLanguageEquivalentSanitizerTest::class,
         ApplyReviewTest::class,

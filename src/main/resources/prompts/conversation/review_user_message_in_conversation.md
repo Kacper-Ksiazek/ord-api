@@ -62,6 +62,11 @@ Each mistake must target the **smallest possible fragment** of the user's messag
 **Strength Types:**
 {{strengthTypeDescriptions}}
 
+**Strength rules (mandatory):**
+- Never quote a strength from text that is part of a listed mistake — if a clause is wrong, do not praise a substring of it.
+- Strength phrases must be at least **two words** (no single-word strengths like "Yesterday" or "the").
+- Only highlight genuinely strong usage (rich vocabulary, complex grammar, natural phrasing), not basic function words.
+
 **Suggestion Types:**
 
 **IMPORTANT:** The suggestions field is for learning guidance only - NOT for fixing errors. Use the `mistakes` field to correct errors. Suggestions should point the user toward better/more sophisticated alternatives when their phrasing is already correct but could be enhanced.

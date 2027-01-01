@@ -26,6 +26,9 @@ object AIInterlocutorAvatarSelector {
             candidates = ConversationAIBotAvatar.getSelectableAvatars()
         }
 
-        return candidates.random(random)
+        // Deterministic: stable ordering avoids random duplicate avatars when the client sends
+        // the same recent set (e.g. parallel suggest calls). Clients should still append each
+        // pick to recentInterlocutors between sequential regenerations.
+        return candidates.minBy { it.ordinal }
     }
 }
