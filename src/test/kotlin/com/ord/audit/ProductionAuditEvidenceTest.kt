@@ -1,9 +1,13 @@
 package com.ord.audit
 
+import com.ord.core.langugae_proficiency.model.enums.LanguageName
 import com.ord.features.conversation.api.facades.helpers.ai_responses.ConversationUserMessageAnalysisPayload
 import com.ord.features.conversation.api.facades.helpers.ai_responses.OpenAIReviewedMessage
 import com.ord.features.conversation.api.facades.helpers.ai_responses.OpenAISuggestion
+import com.ord.features.conversation.api.requests.GenerateAIInterlocutorDataRequest
+import com.ord.features.conversation.api.requests.dto.RecentInterlocutorInfo
 import com.ord.features.conversation.models.conversation.enums.ConversationAIBotAvatar
+import com.ord.features.conversation.models.conversation.enums.ConversationType
 import com.ord.features.conversation.models.conversation_user_message_analysis.ConversationUserMessageAnalysisSanitizer
 import com.ord.features.conversation.models.conversation_user_message_analysis.enums.ConversationMessageErrorType
 import com.ord.features.conversation.models.conversation_user_message_analysis.enums.ConversationMessageMistakeSeverity
@@ -11,6 +15,10 @@ import com.ord.features.conversation.models.conversation_user_message_analysis.e
 import com.ord.features.conversation.models.conversation_user_message_analysis.jsonb.ConversationMessageMistake
 import com.ord.features.conversation.models.conversation_user_message_analysis.jsonb.ConversationMessageStrength
 import com.ord.features.conversation.services.AIInterlocutorAvatarSelector
+import com.ord.features.conversation.services.AIInterlocutorGenerationSessionStore
+import com.ord.features.conversation.services.InterlocutorAvatarBlockedIds
+import java.util.UUID
+import kotlin.random.Random
 import org.junit.jupiter.api.Test
 
 /**
@@ -104,7 +112,9 @@ class ProductionAuditEvidenceTest {
     @Test
     fun regenerateAvatarEvidence() {
         println("--- REGENERATE EVIDENCE (stubbed — mirrors frontend request shape, no live OpenAI) ---")
-        println("Request: topic + type + language + recentInterlocutors from localStorage + excludeAvatarIds")
+        println("POST body: topic, conversationType, language, recentInterlocutors from localStorage (unshift after each success).")
+        println("excludeAvatarIds: not sent by ord-frontend today.")
+        println("Heroku web dyno count: unknown (not in ord-api repo).")
         println()
 
         data class Pick(val name: String, val avatarId: String, val gender: String)
@@ -115,50 +125,70 @@ class ProductionAuditEvidenceTest {
                 .gender
                 .toString()
 
-        fun selectMain(recent: Set<String>): ConversationAIBotAvatar {
-            val blocked = recent.map { it.uppercase() }.toSet()
-            return ConversationAIBotAvatar.getSelectableAvatars()
-                .filter { it.id !in blocked }
-                .minBy { it.ordinal }
-        }
-
-        val beforeRegenerate = (1..10).map { i ->
-            val avatar = selectMain(emptySet())
-            Pick("StubName-$i", avatar.id, genderFor(avatar.id))
-        }
-
-        val sessionStore = com.ord.features.conversation.services.AIInterlocutorGenerationSessionStore()
-        val sessionKey = sessionStore.generationSessionKey(
-            java.util.UUID.fromString("00000000-0000-0000-0000-000000000099"),
-            com.ord.features.conversation.api.requests.GenerateAIInterlocutorDataRequest(
-                topic = "If you could travel anywhere, where would you go?",
-                conversationType = com.ord.features.conversation.models.conversation.enums.ConversationType.SMALL_TALK,
-                language = com.ord.core.langugae_proficiency.model.enums.LanguageName.ENGLISH,
-            ),
+        val userId = UUID.fromString("00000000-0000-0000-0000-000000000099")
+        val baseRequest = GenerateAIInterlocutorDataRequest(
+            topic = "If you could travel anywhere, where would you go?",
+            conversationType = ConversationType.SMALL_TALK,
+            language = LanguageName.ENGLISH,
         )
-        val afterRegenerate = (1..10).map { i ->
-            val blocked = buildSet {
-                addAll(sessionStore.avatarsShownInSession(sessionKey))
+
+        // BEFORE: production pattern needs blocked = only the previous avatar on each call
+        // (ConversationAuxiliaryFacadeImpl.kt ~137-145 merge + empty session + empty localStorage).
+        fun findProductionFailureSeed(): Int =
+            (0 until 200_000).first { baseSeed ->
+                var previous: ConversationAIBotAvatar? = null
+                val picks = mutableListOf<ConversationAIBotAvatar>()
+                repeat(3) { callIndex ->
+                    val blocked = if (previous != null) setOf(previous!!.id) else emptySet()
+                    val avatar = AIInterlocutorAvatarSelector.selectAvatar(blocked, Random(baseSeed + callIndex))
+                    picks.add(avatar)
+                    previous = avatar
+                }
+                picks[0] == ConversationAIBotAvatar.AVATAR_ALPHA &&
+                    picks[1] == ConversationAIBotAvatar.AVATAR_BETA &&
+                    picks[2] == ConversationAIBotAvatar.AVATAR_ALPHA
             }
-            val avatar = com.ord.features.conversation.services.AIInterlocutorAvatarSelector
-                .selectAvatar(blocked, kotlin.random.Random(i + 50))
-            sessionStore.rememberAvatar(sessionKey, avatar.id)
-            Pick("StubName-$i", avatar.id, genderFor(avatar.id))
+
+        val failureSeed = findProductionFailureSeed()
+        val beforeCalls = mutableListOf<Pick>()
+        var previousAvatarId: String? = null
+        repeat(7) { i ->
+            val blocked = previousAvatarId?.let { setOf(it) } ?: emptySet()
+            val avatar = AIInterlocutorAvatarSelector.selectAvatar(blocked, Random(failureSeed + i))
+            previousAvatarId = avatar.id
+            beforeCalls.add(Pick("Stub-$i", avatar.id, genderFor(avatar.id)))
         }
 
-        println("BEFORE (main, stubbed LLM — 10 regenerates, empty recent, minBy ordinal):")
-        beforeRegenerate.forEachIndexed { i, p ->
+        // AFTER: localStorage accumulation + session remember immediately after select (same seeds for avatar picks).
+        val store = AIInterlocutorGenerationSessionStore()
+        val sessionKey = store.generationSessionKey(userId, baseRequest)
+        val localStorage = mutableListOf<RecentInterlocutorInfo>()
+        val afterCalls = mutableListOf<Pick>()
+        repeat(7) { i ->
+            val body = baseRequest.copy(recentInterlocutors = localStorage.toList())
+            val blocked = InterlocutorAvatarBlockedIds.mergeBlockedAvatarIds(
+                sessionAvatars = store.avatarsShownInSession(sessionKey),
+                body = body,
+                persistedConversationAvatarIds = emptyList(),
+            )
+            val avatar = AIInterlocutorAvatarSelector.selectAvatar(blocked, Random(i + 100))
+            store.rememberAvatar(sessionKey, avatar.id)
+            localStorage.add(0, RecentInterlocutorInfo(avatar.id, "Stub-$i"))
+            afterCalls.add(Pick("Stub-$i", avatar.id, genderFor(avatar.id)))
+        }
+
+        println("BEFORE (failure shape: only previous avatar blocked, no session/localStorage — AIInterlocutorAvatarSelector.kt:23-32):")
+        beforeCalls.forEachIndexed { i, p ->
             println("  ${i + 1}. ${p.name} | ${p.avatarId} | ${p.gender}")
         }
-        println("  distinct avatarIds: ${beforeRegenerate.map { it.avatarId }.toSet().size}")
-        println("  genders: ${beforeRegenerate.map { it.gender }.toSet()}")
+        println("  avatarIds: ${beforeCalls.map { it.avatarId }}")
         println()
-        println("AFTER (branch, stubbed LLM — 10 regenerates, random + server session):")
-        afterRegenerate.forEachIndexed { i, p ->
+        println("AFTER (early session remember + accumulating recentInterlocutors — ConversationAuxiliaryFacadeImpl.kt after select):")
+        afterCalls.forEachIndexed { i, p ->
             println("  ${i + 1}. ${p.name} | ${p.avatarId} | ${p.gender}")
         }
-        println("  distinct avatarIds: ${afterRegenerate.map { it.avatarId }.toSet().size}")
-        println("  genders: ${afterRegenerate.map { it.gender }.toSet()}")
+        println("  avatarIds: ${afterCalls.map { it.avatarId }}")
+        println("  distinct avatarIds: ${afterCalls.map { it.avatarId }.toSet().size}")
         println("--- END REGENERATE ---")
     }
 }
