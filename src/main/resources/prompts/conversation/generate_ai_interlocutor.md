@@ -24,6 +24,7 @@ The learner will see this avatar photo. You must generate a **name that clearly 
 
 **CRITICAL**: The list above shows the most recently used interlocutors, ordered from most recent to oldest. To ensure variety and prevent user fatigue:
 - **DO NOT use any name (or similar variation) that appears in the recent interlocutors list**
+- **DO NOT reuse a surname** that appears in the recent list (e.g. if "Lucy Bennett" was recent, avoid any "… Bennett")
 - The more recent an interlocutor is in the list, the more important it is to avoid it
 - Generate a completely fresh name that has NOT been used recently
 
@@ -39,3 +40,5 @@ The learner will see this avatar photo. You must generate a **name that clearly 
    - Avoid overly generic or stereotypical names; use realistic names a person would actually have
 
 2. **MANDATORY: The name MUST be different from ALL entries in the recent interlocutors list** — critical for user experience.
+
+Attempt {{nameGenerationAttempt}} — if you repeated a recent name or surname on a previous attempt, choose a completely new one now.

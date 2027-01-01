@@ -87,7 +87,7 @@ val reviewedUserConversationMessageSchema = StructuredOutputTemplate(
                     "properties" to mapOf(
                         "phrase" to mapOf(
                             "type" to "string",
-                            "description" to "Exact quote from user message demonstrating this strength"
+                            "description" to "Exact quote from user message (at least two words). Must not overlap any mistake phrase or a substring of one."
                         ),
                         "strengthType" to mapOf(
                             "type" to "string",
