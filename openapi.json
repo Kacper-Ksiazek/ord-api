@@ -6861,10 +6861,8 @@
                             "null"
                         ],
                         "items": {
-                            "type": "string",
-                            "minLength": 1
-                        },
-                        "description": "Avatar IDs to avoid on this request (e.g. the card currently on screen during regenerate)."
+                            "type": "string"
+                        }
                     }
                 },
                 "required": [

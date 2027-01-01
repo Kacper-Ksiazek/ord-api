@@ -2059,6 +2059,7 @@ export interface components {
              */
             language: "POLISH" | "ENGLISH" | "GERMAN" | "FRENCH" | "SPANISH" | "ITALIAN" | "NORWEGIAN" | "RUSSIAN" | "SLOVENIAN";
             recentInterlocutors?: components["schemas"]["RecentInterlocutorInfo"][] | null;
+            excludeAvatarIds?: string[] | null;
         };
         RecentInterlocutorInfo: {
             avatarId: string;
