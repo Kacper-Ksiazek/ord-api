@@ -122,9 +122,9 @@ class ProductionAuditEvidenceTest {
                 .minBy { it.ordinal }
         }
 
-        val beforeRegenerate = (1..4).map { i ->
+        val beforeRegenerate = (1..10).map { i ->
             val avatar = selectMain(emptySet())
-            Pick("Name-$i", avatar.id, genderFor(avatar.id))
+            Pick("StubName-$i", avatar.id, genderFor(avatar.id))
         }
 
         val sessionStore = com.ord.features.conversation.services.AIInterlocutorGenerationSessionStore()
@@ -136,27 +136,29 @@ class ProductionAuditEvidenceTest {
                 language = com.ord.core.langugae_proficiency.model.enums.LanguageName.ENGLISH,
             ),
         )
-        val afterRegenerate = (1..8).map { i ->
+        val afterRegenerate = (1..10).map { i ->
             val blocked = buildSet {
                 addAll(sessionStore.avatarsShownInSession(sessionKey))
             }
             val avatar = com.ord.features.conversation.services.AIInterlocutorAvatarSelector
                 .selectAvatar(blocked, kotlin.random.Random(i + 50))
             sessionStore.rememberAvatar(sessionKey, avatar.id)
-            Pick("Name-$i", avatar.id, genderFor(avatar.id))
+            Pick("StubName-$i", avatar.id, genderFor(avatar.id))
         }
 
-        println("BEFORE (main — empty recentInterlocutors each regenerate, minBy ordinal):")
+        println("BEFORE (main, stubbed LLM — 10 regenerates, empty recent, minBy ordinal):")
         beforeRegenerate.forEachIndexed { i, p ->
             println("  ${i + 1}. ${p.name} | ${p.avatarId} | ${p.gender}")
         }
         println("  distinct avatarIds: ${beforeRegenerate.map { it.avatarId }.toSet().size}")
+        println("  genders: ${beforeRegenerate.map { it.gender }.toSet()}")
         println()
-        println("AFTER (branch — random + server session store + optional excludeAvatarIds / localStorage):")
+        println("AFTER (branch, stubbed LLM — 10 regenerates, random + server session):")
         afterRegenerate.forEachIndexed { i, p ->
             println("  ${i + 1}. ${p.name} | ${p.avatarId} | ${p.gender}")
         }
         println("  distinct avatarIds: ${afterRegenerate.map { it.avatarId }.toSet().size}")
+        println("  genders: ${afterRegenerate.map { it.gender }.toSet()}")
         println("--- END REGENERATE ---")
     }
 }
