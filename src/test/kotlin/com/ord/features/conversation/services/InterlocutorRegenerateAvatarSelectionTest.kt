@@ -6,6 +6,7 @@ import com.ord.features.conversation.api.requests.GenerateAIInterlocutorDataRequ
 import com.ord.features.conversation.api.requests.dto.RecentInterlocutorInfo
 import com.ord.features.conversation.models.conversation.enums.ConversationAIBotAvatar
 import com.ord.features.conversation.models.conversation.enums.ConversationType
+import com.ord.features.conversation.repositories.InMemoryInterlocutorGenerationSessionRepository
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -40,20 +41,19 @@ class InterlocutorRegenerateAvatarSelectionTest {
 
     @Test
     fun `ten regenerates with server session — first eight distinct and both genders`() {
-        val store = AIInterlocutorGenerationSessionStore()
+        val store = AIInterlocutorGenerationSessionStore(
+            repository = InMemoryInterlocutorGenerationSessionRepository(),
+        )
         val userId = UUID.randomUUID()
         val request = GenerateAIInterlocutorDataRequest(
             topic = "If you could travel anywhere, where would you go?",
             conversationType = ConversationType.SMALL_TALK,
             language = LanguageName.ENGLISH,
         )
-        val sessionKey = store.generationSessionKey(userId, request)
         val picks = (1..10).map { seed ->
-            val blocked = buildSet {
-                addAll(store.avatarsShownInSession(sessionKey))
-            }
+            val blocked = store.avatarsShownInSession(userId, request).block()!!
             val avatar = AIInterlocutorAvatarSelector.selectAvatar(blocked, Random(seed + 1_000))
-            store.rememberAvatar(sessionKey, avatar.id)
+            store.rememberAvatar(userId, request, avatar.id).block()
             avatar
         }
 

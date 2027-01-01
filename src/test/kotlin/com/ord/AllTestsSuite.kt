@@ -15,6 +15,7 @@ import com.ord.features.conversation.models.conversation.RecencyBucketCalculator
 import com.ord.features.conversation.services.AIInterlocutorAvatarSelectorTest
 import com.ord.features.conversation.services.AIInterlocutorNameValidatorTest
 import com.ord.features.conversation.services.SequentialInterlocutorAvatarSelectionTest
+import com.ord.features.conversation.services.FrontendGenerateAiInterlocutorSequenceTest
 import com.ord.features.conversation.services.InterlocutorRegenerateAvatarSelectionTest
 import com.ord.features.conversation.services.AIInterlocutorGenerationSessionStoreTest
 import com.ord.audit.ProductionAuditEvidenceTest
@@ -60,6 +61,7 @@ import org.junit.platform.suite.api.SuiteDisplayName
         AIInterlocutorNameValidatorTest::class,
         SequentialInterlocutorAvatarSelectionTest::class,
         InterlocutorRegenerateAvatarSelectionTest::class,
+        FrontendGenerateAiInterlocutorSequenceTest::class,
         AIInterlocutorGenerationSessionStoreTest::class,
         ConversationUserMessageAnalysisSanitizerTest::class,
         ProductionAuditEvidenceTest::class,

@@ -129,28 +129,15 @@ class ConversationAuxiliaryFacadeImpl(
                     allRecentInterlocutors.joinToString(separator = "\n")
                 }
 
-                val generationSessionKey = interlocutorGenerationSessionStore.generationSessionKey(
-                    userId = userId,
-                    request = body,
-                )
-
-                val recentAvatarIds = buildSet {
-                    interlocutorGenerationSessionStore
-                        .avatarsShownInSession(generationSessionKey)
-                        .forEach { add(it) }
-                    body.excludeAvatarIds?.forEach { add(it) }
-                    body.recentInterlocutors?.forEach { add(it.avatarId) }
-                    recentConversationsFromDB.forEach { add(it.avatarId) }
-                }
-
-                val selectedAvatar = AIInterlocutorAvatarSelector.selectAvatar(recentAvatarIds)
-
                 val recentFullNames = buildList {
                     body.recentInterlocutors?.forEach { add(it.name) }
                     recentConversationsFromDB.forEach { add(it.name) }
                 }
 
-                fun generateNameAttempt(attempt: Int): Mono<GeneratedAIInterlocutorData> {
+                fun generateNameAttempt(
+                    attempt: Int,
+                    selectedAvatar: ConversationAIBotAvatar,
+                ): Mono<GeneratedAIInterlocutorData> {
                     val prompt = Prompt(
                         variant = AvailablePrompts.CONVERSATION_GENERATE_AI_INTERLOCUTOR,
                         params = mapOf(
@@ -195,7 +182,7 @@ class ConversationAuxiliaryFacadeImpl(
                                     selectedAvatar.id,
                                     attempt + 1,
                                 )
-                                generateNameAttempt(attempt + 1)
+                                generateNameAttempt(attempt + 1, selectedAvatar)
                             } else {
                                 val fallback = AIInterlocutorFallbackNamePicker.pick(
                                     gender = selectedAvatar.gender,
@@ -216,12 +203,26 @@ class ConversationAuxiliaryFacadeImpl(
                         }
                 }
 
-                generateNameAttempt(attempt = 1)
-                    .doOnNext { result ->
-                        interlocutorGenerationSessionStore.rememberAvatar(
-                            sessionKey = generationSessionKey,
-                            avatarId = result.avatarId.id,
-                        )
+                interlocutorGenerationSessionStore
+                    .avatarsShownInSession(userId, body)
+                    .map { sessionAvatars ->
+                        buildSet {
+                            addAll(sessionAvatars)
+                            body.excludeAvatarIds?.forEach { add(it) }
+                            body.recentInterlocutors?.forEach { add(it.avatarId) }
+                            recentConversationsFromDB.forEach { add(it.avatarId) }
+                        }
+                    }
+                    .map { recentAvatarIds ->
+                        AIInterlocutorAvatarSelector.selectAvatar(recentAvatarIds)
+                    }
+                    .flatMap { selectedAvatar ->
+                        generateNameAttempt(attempt = 1, selectedAvatar = selectedAvatar)
+                            .flatMap { result ->
+                                interlocutorGenerationSessionStore
+                                    .rememberAvatar(userId, body, result.avatarId.id)
+                                    .thenReturn(result)
+                            }
                     }
                     .onErrorResume { error ->
                         // Final fallback: if all retries fail, return a default interlocutor

@@ -3,6 +3,7 @@ package com.ord.features.conversation.services
 import com.ord.core.langugae_proficiency.model.enums.LanguageName
 import com.ord.features.conversation.api.requests.GenerateAIInterlocutorDataRequest
 import com.ord.features.conversation.models.conversation.enums.ConversationType
+import com.ord.features.conversation.repositories.InMemoryInterlocutorGenerationSessionRepository
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import java.time.Clock
@@ -12,74 +13,79 @@ import java.time.ZoneOffset
 import java.util.UUID
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import reactor.test.StepVerifier
 
 @DisplayName("AIInterlocutorGenerationSessionStore")
 class AIInterlocutorGenerationSessionStoreTest {
     @Test
-    fun `same user topic and type share one session key`() {
-        val store = AIInterlocutorGenerationSessionStore()
+    fun `same user language and type share one session regardless of topic`() {
+        val repository = InMemoryInterlocutorGenerationSessionRepository()
+        val store = AIInterlocutorGenerationSessionStore(repository = repository)
         val userId = UUID.randomUUID()
-        val request = sampleRequest(topic = "Travel goals")
+        val base = sampleRequest(topic = "Travel goals")
 
-        val key1 = store.generationSessionKey(userId, request)
-        val key2 = store.generationSessionKey(userId, request.copy(topic = "  travel goals  "))
-
-        key1 shouldBe key2
+        store.rememberAvatar(userId, base, "AVATAR_ALPHA").block()
+        StepVerifier.create(store.avatarsShownInSession(userId, base.copy(topic = "  travel goals  ")))
+            .expectNext(setOf("AVATAR_ALPHA"))
+            .verifyComplete()
     }
 
     @Test
     fun `rememberAvatar accumulates ids for session`() {
-        val store = AIInterlocutorGenerationSessionStore()
-        val key = "session-a"
-        store.rememberAvatar(key, "AVATAR_ALPHA")
-        store.rememberAvatar(key, "AVATAR_BETA")
+        val repository = InMemoryInterlocutorGenerationSessionRepository()
+        val store = AIInterlocutorGenerationSessionStore(repository = repository)
+        val userId = UUID.randomUUID()
+        val request = sampleRequest(topic = "Topic")
 
-        store.avatarsShownInSession(key) shouldContain "AVATAR_ALPHA"
-        store.avatarsShownInSession(key) shouldContain "AVATAR_BETA"
+        store.rememberAvatar(userId, request, "AVATAR_ALPHA").block()
+        store.rememberAvatar(userId, request, "AVATAR_BETA").block()
+        StepVerifier.create(store.avatarsShownInSession(userId, request))
+            .assertNext { shown ->
+                shown shouldContain "AVATAR_ALPHA"
+                shown shouldContain "AVATAR_BETA"
+            }
+            .verifyComplete()
     }
 
     @Test
     fun `session expires after TTL since last access`() {
         val clockHolder = ClockHolder(Instant.parse("2027-01-01T12:00:00Z"))
+        val repository = InMemoryInterlocutorGenerationSessionRepository()
         val store = AIInterlocutorGenerationSessionStore(
+            repository = repository,
             clock = clockHolder.clock,
             sessionTtl = Duration.ofMinutes(30),
         )
-        val key = "ttl-key"
-        store.rememberAvatar(key, "AVATAR_ZETA")
+        val userId = UUID.randomUUID()
+        val request = sampleRequest(topic = "Topic")
+
+        StepVerifier.create(store.rememberAvatar(userId, request, "AVATAR_ZETA")).verifyComplete()
 
         clockHolder.advanceMinutes(31)
-        store.avatarsShownInSession(key) shouldBe emptySet()
-        store.rememberAvatar(key, "AVATAR_ETA")
-        store.avatarsShownInSession(key) shouldBe setOf("AVATAR_ETA")
+        StepVerifier.create(store.avatarsShownInSession(userId, request))
+            .expectNext(emptySet())
+            .verifyComplete()
+
+        store.rememberAvatar(userId, request, "AVATAR_ETA").block()
+        StepVerifier.create(store.avatarsShownInSession(userId, request))
+            .expectNext(setOf("AVATAR_ETA"))
+            .verifyComplete()
     }
 
     @Test
-    fun `new store instance after restart has no sessions`() {
-        val store = AIInterlocutorGenerationSessionStore()
-        store.rememberAvatar("restart-key", "AVATAR_ALPHA")
+    fun `two store instances sharing one repository see the same session multi dyno`() {
+        val repository = InMemoryInterlocutorGenerationSessionRepository()
+        val storeA = AIInterlocutorGenerationSessionStore(repository = repository)
+        val storeB = AIInterlocutorGenerationSessionStore(repository = repository)
+        val userId = UUID.randomUUID()
+        val request = sampleRequest(topic = "If you could travel anywhere, where would you go?")
 
-        val afterRestart = AIInterlocutorGenerationSessionStore()
-        afterRestart.avatarsShownInSession("restart-key") shouldBe emptySet()
-    }
+        StepVerifier.create(storeA.rememberAvatar(userId, request, "AVATAR_ALPHA"))
+            .verifyComplete()
 
-    @Test
-    fun `oldest sessions evicted when maxSessions exceeded`() {
-        val clockHolder = ClockHolder(Instant.parse("2027-01-01T12:00:00Z"))
-        val store = AIInterlocutorGenerationSessionStore(
-            clock = clockHolder.clock,
-            sessionTtl = Duration.ofHours(1),
-            maxSessions = 2,
-        )
-        store.rememberAvatar("session-1", "AVATAR_ALPHA")
-        clockHolder.advanceMinutes(1)
-        store.rememberAvatar("session-2", "AVATAR_BETA")
-        clockHolder.advanceMinutes(1)
-        store.rememberAvatar("session-3", "AVATAR_GAMMA")
-
-        store.avatarsShownInSession("session-1") shouldBe emptySet()
-        store.avatarsShownInSession("session-2") shouldContain "AVATAR_BETA"
-        store.avatarsShownInSession("session-3") shouldContain "AVATAR_GAMMA"
+        StepVerifier.create(storeB.avatarsShownInSession(userId, request))
+            .expectNext(setOf("AVATAR_ALPHA"))
+            .verifyComplete()
     }
 
     private class ClockHolder(initial: Instant) {

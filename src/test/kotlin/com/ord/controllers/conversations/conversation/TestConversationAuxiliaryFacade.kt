@@ -197,6 +197,47 @@ class TestConversationAuxiliaryFacade @Autowired constructor(
             }
 
             @Test
+            fun `200 - regenerate sequence like ord-frontend create flow yields distinct avatars`() {
+                val authenticatedUser = mockAuthenticatedUser(
+                    languages = mapOf(TestData.LANGUAGE to LanguageProficiencyLevel.B2),
+                )
+                val topic = "If you could travel anywhere, where would you go?"
+                val localStorage = mutableListOf<RecentInterlocutorInfo>()
+                val avatarIds = mutableListOf<String>()
+
+                repeat(7) {
+                    val request = GenerateAIInterlocutorDataRequest(
+                        topic = topic,
+                        additionalContext = null,
+                        conversationType = ConversationType.SMALL_TALK,
+                        language = TestData.LANGUAGE,
+                        recentInterlocutors = localStorage.ifEmpty { null },
+                    )
+                    val response = conversationAPIClient.generateAIInterlocutor(
+                        body = request,
+                        user = authenticatedUser,
+                    )
+
+                    response.status shouldBe HttpStatus.OK
+                    val interlocutor = response.body!!
+                    interlocutor.name.shouldNotBeBlank()
+                    interlocutor.avatarId shouldNotBe null
+                    avatarIds.add(interlocutor.avatarId!!.name)
+                    localStorage.add(
+                        0,
+                        RecentInterlocutorInfo(
+                            avatarId = interlocutor.avatarId!!.name,
+                            name = interlocutor.name,
+                        ),
+                    )
+                }
+
+                avatarIds.toSet().size shouldBe 7
+
+                assertAiProviderUsageLogCreated(authenticatedUser.userInfo.id, "CONVERSATION_GENERATE_INTERLOCUTOR")
+            }
+
+            @Test
             fun `200 - should generate AI interlocutor with 10 recent interlocutors (max limit)`() {
                 val authenticatedUser = mockAuthenticatedUser(
                     languages = mapOf(TestData.LANGUAGE to LanguageProficiencyLevel.B2)

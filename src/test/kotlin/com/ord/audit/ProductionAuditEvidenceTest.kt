@@ -127,22 +127,24 @@ class ProductionAuditEvidenceTest {
             Pick("StubName-$i", avatar.id, genderFor(avatar.id))
         }
 
-        val sessionStore = com.ord.features.conversation.services.AIInterlocutorGenerationSessionStore()
-        val sessionKey = sessionStore.generationSessionKey(
-            java.util.UUID.fromString("00000000-0000-0000-0000-000000000099"),
-            com.ord.features.conversation.api.requests.GenerateAIInterlocutorDataRequest(
-                topic = "If you could travel anywhere, where would you go?",
-                conversationType = com.ord.features.conversation.models.conversation.enums.ConversationType.SMALL_TALK,
-                language = com.ord.core.langugae_proficiency.model.enums.LanguageName.ENGLISH,
-            ),
+        val sharedRepository = com.ord.features.conversation.repositories.InMemoryInterlocutorGenerationSessionRepository()
+        val dynoStores = List(3) {
+            com.ord.features.conversation.services.AIInterlocutorGenerationSessionStore(repository = sharedRepository)
+        }
+        val userId = java.util.UUID.fromString("00000000-0000-0000-0000-000000000099")
+        val sessionRequest = com.ord.features.conversation.api.requests.GenerateAIInterlocutorDataRequest(
+            topic = "If you could travel anywhere, where would you go?",
+            conversationType = com.ord.features.conversation.models.conversation.enums.ConversationType.SMALL_TALK,
+            language = com.ord.core.langugae_proficiency.model.enums.LanguageName.ENGLISH,
         )
+        var dyno = 0
         val afterRegenerate = (1..10).map { i ->
-            val blocked = buildSet {
-                addAll(sessionStore.avatarsShownInSession(sessionKey))
-            }
+            val sessionStore = dynoStores[dyno % dynoStores.size]
+            dyno++
+            val blocked = sessionStore.avatarsShownInSession(userId, sessionRequest).block()!!
             val avatar = com.ord.features.conversation.services.AIInterlocutorAvatarSelector
                 .selectAvatar(blocked, kotlin.random.Random(i + 50))
-            sessionStore.rememberAvatar(sessionKey, avatar.id)
+            sessionStore.rememberAvatar(userId, sessionRequest, avatar.id).block()
             Pick("StubName-$i", avatar.id, genderFor(avatar.id))
         }
 
@@ -153,7 +155,32 @@ class ProductionAuditEvidenceTest {
         println("  distinct avatarIds: ${beforeRegenerate.map { it.avatarId }.toSet().size}")
         println("  genders: ${beforeRegenerate.map { it.gender }.toSet()}")
         println()
-        println("AFTER (branch, stubbed LLM — 10 regenerates, random + server session):")
+        val beforeMultiDyno = run {
+            val dynoSessions = List(3) {
+                com.ord.features.conversation.services.AIInterlocutorGenerationSessionStore(
+                    repository = com.ord.features.conversation.repositories.InMemoryInterlocutorGenerationSessionRepository(),
+                )
+            }
+            var dyno = 0
+            (1..7).map { i ->
+                val store = dynoSessions[dyno % dynoSessions.size]
+                dyno++
+                val blocked = store.avatarsShownInSession(userId, sessionRequest).block()!!
+                val avatar = com.ord.features.conversation.services.AIInterlocutorAvatarSelector
+                    .selectAvatar(blocked, kotlin.random.Random(i + 200))
+                store.rememberAvatar(userId, sessionRequest, avatar.id).block()
+                Pick("StubName-$i", avatar.id, genderFor(avatar.id))
+            }
+        }
+
+        println("BEFORE (production, stubbed — 7 calls, in-memory session, 3 dynos, no localStorage):")
+        beforeMultiDyno.forEachIndexed { i, p ->
+            println("  ${i + 1}. ${p.name} | ${p.avatarId} | ${p.gender}")
+        }
+        println("  distinct avatarIds: ${beforeMultiDyno.map { it.avatarId }.toSet().size}")
+        println("  genders: ${beforeMultiDyno.map { it.gender }.toSet()}")
+        println()
+        println("AFTER (branch, stubbed LLM — 10 regenerates, random + Postgres-backed session):")
         afterRegenerate.forEachIndexed { i, p ->
             println("  ${i + 1}. ${p.name} | ${p.avatarId} | ${p.gender}")
         }
