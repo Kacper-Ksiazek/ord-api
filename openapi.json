@@ -6854,6 +6854,17 @@
                         "items": {
                             "$ref": "#/components/schemas/RecentInterlocutorInfo"
                         }
+                    },
+                    "excludeAvatarIds": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "description": "Avatar IDs to avoid on this request (e.g. the card currently on screen during regenerate)."
                     }
                 },
                 "required": [

@@ -5,7 +5,10 @@ import kotlin.random.Random
 
 /**
  * Picks which avatar the learner will see before the LLM generates a matching name.
- * Avatar IDs from recent interlocutors are avoided when possible so regeneration stays varied.
+ * Avatar IDs from recent interlocutors, DB history, and the generation-session store are
+ * avoided when possible; when every selectable avatar is blocked, the full pool is used
+ * (PR #198 behavior). PR #199 briefly used lowest ordinal instead of random — that caused
+ * the production regression when recent lists were empty.
  */
 object AIInterlocutorAvatarSelector {
     fun selectAvatar(
@@ -26,9 +29,6 @@ object AIInterlocutorAvatarSelector {
             candidates = ConversationAIBotAvatar.getSelectableAvatars()
         }
 
-        // Deterministic: stable ordering avoids random duplicate avatars when the client sends
-        // the same recent set (e.g. parallel suggest calls). Clients should still append each
-        // pick to recentInterlocutors between sequential regenerations.
-        return candidates.minBy { it.ordinal }
+        return candidates.random(random)
     }
 }

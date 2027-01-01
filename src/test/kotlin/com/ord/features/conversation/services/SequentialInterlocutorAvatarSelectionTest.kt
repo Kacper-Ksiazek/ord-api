@@ -3,6 +3,8 @@ package com.ord.features.conversation.services
 import com.ord.features.conversation.models.conversation.enums.ConversationAIBotAvatar
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import kotlin.random.Random
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -27,11 +29,10 @@ class SequentialInterlocutorAvatarSelectionTest {
     }
 
     @Test
-    fun `deterministic pick uses lowest ordinal among non-blocked avatars`() {
+    fun `random pick among non-blocked avatars is not the blocked one`() {
         val recent = setOf("AVATAR_ALPHA")
+        val selected = AIInterlocutorAvatarSelector.selectAvatar(recent, Random(99))
 
-        val selected = AIInterlocutorAvatarSelector.selectAvatar(recent)
-
-        selected shouldBe ConversationAIBotAvatar.AVATAR_BETA
+        selected shouldNotBe ConversationAIBotAvatar.AVATAR_ALPHA
     }
 }
