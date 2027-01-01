@@ -17,6 +17,7 @@ import com.ord.features.conversation.api.requests.GenerateAIInterlocutorDataRequ
 import com.ord.features.conversation.api.requests.SuggestConversationTopicRequest
 import com.ord.features.conversation.models.conversation.enums.ConversationAIBotAvatar
 import com.ord.features.conversation.services.AIInterlocutorAvatarSelector
+import com.ord.features.conversation.services.InterlocutorAvatarBlockedIds
 import com.ord.features.conversation.services.AIInterlocutorFallbackNamePicker
 import com.ord.features.conversation.services.AIInterlocutorGenerationSessionStore
 import com.ord.features.conversation.services.AIInterlocutorNameValidator
@@ -134,16 +135,20 @@ class ConversationAuxiliaryFacadeImpl(
                     request = body,
                 )
 
-                val recentAvatarIds = buildSet {
-                    interlocutorGenerationSessionStore
-                        .avatarsShownInSession(generationSessionKey)
-                        .forEach { add(it) }
-                    body.excludeAvatarIds?.forEach { add(it) }
-                    body.recentInterlocutors?.forEach { add(it.avatarId) }
-                    recentConversationsFromDB.forEach { add(it.avatarId) }
-                }
+                val recentAvatarIds = InterlocutorAvatarBlockedIds.mergeBlockedAvatarIds(
+                    sessionAvatars = interlocutorGenerationSessionStore
+                        .avatarsShownInSession(generationSessionKey),
+                    body = body,
+                    persistedConversationAvatarIds = recentConversationsFromDB.map { it.avatarId },
+                )
 
                 val selectedAvatar = AIInterlocutorAvatarSelector.selectAvatar(recentAvatarIds)
+                // Reserve avatar before the LLM call so a fast regenerate sees it in-session
+                // (doOnNext/map after OpenAI was too late — avatarsShownInSession stayed empty mid-flight).
+                interlocutorGenerationSessionStore.rememberAvatar(
+                    sessionKey = generationSessionKey,
+                    avatarId = selectedAvatar.id,
+                )
 
                 val recentFullNames = buildList {
                     body.recentInterlocutors?.forEach { add(it.name) }
@@ -217,12 +222,6 @@ class ConversationAuxiliaryFacadeImpl(
                 }
 
                 generateNameAttempt(attempt = 1)
-                    .doOnNext { result ->
-                        interlocutorGenerationSessionStore.rememberAvatar(
-                            sessionKey = generationSessionKey,
-                            avatarId = result.avatarId.id,
-                        )
-                    }
                     .onErrorResume { error ->
                         // Final fallback: if all retries fail, return a default interlocutor
                         // This prevents 500 errors while alerting us to the issue

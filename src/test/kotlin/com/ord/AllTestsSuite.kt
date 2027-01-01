@@ -16,6 +16,7 @@ import com.ord.features.conversation.services.AIInterlocutorAvatarSelectorTest
 import com.ord.features.conversation.services.AIInterlocutorNameValidatorTest
 import com.ord.features.conversation.services.SequentialInterlocutorAvatarSelectionTest
 import com.ord.features.conversation.services.InterlocutorRegenerateAvatarSelectionTest
+import com.ord.features.conversation.services.InterlocutorSevenCallProductionSequenceTest
 import com.ord.features.conversation.services.AIInterlocutorGenerationSessionStoreTest
 import com.ord.audit.ProductionAuditEvidenceTest
 import com.ord.features.conversation.models.conversation_user_message_analysis.ConversationUserMessageAnalysisSanitizerTest
@@ -60,6 +61,7 @@ import org.junit.platform.suite.api.SuiteDisplayName
         AIInterlocutorNameValidatorTest::class,
         SequentialInterlocutorAvatarSelectionTest::class,
         InterlocutorRegenerateAvatarSelectionTest::class,
+        InterlocutorSevenCallProductionSequenceTest::class,
         AIInterlocutorGenerationSessionStoreTest::class,
         ConversationUserMessageAnalysisSanitizerTest::class,
         ProductionAuditEvidenceTest::class,

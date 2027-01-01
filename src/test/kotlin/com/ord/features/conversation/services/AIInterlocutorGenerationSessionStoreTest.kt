@@ -16,13 +16,13 @@ import org.junit.jupiter.api.Test
 @DisplayName("AIInterlocutorGenerationSessionStore")
 class AIInterlocutorGenerationSessionStoreTest {
     @Test
-    fun `same user topic and type share one session key`() {
+    fun `session key ignores topic so regenerates share one session`() {
         val store = AIInterlocutorGenerationSessionStore()
         val userId = UUID.randomUUID()
         val request = sampleRequest(topic = "Travel goals")
 
         val key1 = store.generationSessionKey(userId, request)
-        val key2 = store.generationSessionKey(userId, request.copy(topic = "  travel goals  "))
+        val key2 = store.generationSessionKey(userId, request.copy(topic = "  different topic  "))
 
         key1 shouldBe key2
     }

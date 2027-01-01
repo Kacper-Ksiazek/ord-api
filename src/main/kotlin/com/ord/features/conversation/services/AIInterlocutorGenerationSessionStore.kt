@@ -13,8 +13,10 @@ import java.util.concurrent.ConcurrentHashMap
  * user/topic combination, so regenerate calls avoid repeats even when the client omits them
  * from [GenerateAIInterlocutorDataRequest.recentInterlocutors].
  *
- * In-memory only: a dyno restart clears sessions; avatar selection then relies on random choice
- * among non-blocked avatars plus client [GenerateAIInterlocutorDataRequest.recentInterlocutors] / DB recents.
+ * In-memory per JVM process. Heroku web dyno count is not defined in this repo (deploy pushes a
+ * single `web` container image); if more than one dyno serves traffic, sessions are not shared.
+ * Avatar selection then also depends on client [GenerateAIInterlocutorDataRequest.recentInterlocutors]
+ * and DB recents.
  */
 @Component
 class AIInterlocutorGenerationSessionStore(
@@ -24,9 +26,12 @@ class AIInterlocutorGenerationSessionStore(
 ) {
     private val sessions = ConcurrentHashMap<String, SessionEntry>()
 
+    /**
+     * One create-flow regenerate sequence shares language and type; [GenerateAIInterlocutorDataRequest.topic]
+     * is not part of the key (stable regenerate scope, avoids split sessions when topic text shifts).
+     */
     fun generationSessionKey(userId: UUID, request: GenerateAIInterlocutorDataRequest): String {
-        val topic = request.topic.trim().lowercase().take(MaxTopicKeyLength)
-        return "$userId|${request.language}|${request.conversationType}|$topic"
+        return "$userId|${request.language}|${request.conversationType}"
     }
 
     fun avatarsShownInSession(sessionKey: String): Set<String> {
@@ -91,7 +96,6 @@ class AIInterlocutorGenerationSessionStore(
     )
 
     companion object {
-        private const val MaxTopicKeyLength = 200
         val DefaultSessionTtl: Duration = Duration.ofMinutes(30)
         const val DefaultMaxSessions: Int = 5_000
     }
