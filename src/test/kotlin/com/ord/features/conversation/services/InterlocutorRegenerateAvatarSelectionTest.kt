@@ -57,8 +57,10 @@ class InterlocutorRegenerateAvatarSelectionTest {
             avatar
         }
 
+        picks shouldHaveSize 10
         picks.take(8).toSet() shouldHaveSize 8
-        val genders = picks.take(8).map { it.gender }.toSet()
+        picks.toSet() shouldHaveSize 8
+        val genders = picks.map { it.gender }.toSet()
         genders shouldBe setOf(Gender.MALE, Gender.FEMALE)
     }
 
