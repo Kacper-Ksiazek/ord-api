@@ -5,7 +5,6 @@ import com.ord.features.conversation.api.requests.GenerateAIInterlocutorDataRequ
 import com.ord.features.conversation.api.requests.dto.RecentInterlocutorInfo
 import com.ord.features.conversation.models.conversation.enums.ConversationAIBotAvatar
 import com.ord.features.conversation.models.conversation.enums.ConversationType
-import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import java.util.UUID
@@ -13,44 +12,41 @@ import kotlin.random.Random
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
-/**
- * Replays the production create-flow sequence: 1 initial + 6 regenerates (7 POSTs).
- *
- * Request shape matches [ord-frontend generate-ai-interlocutor.svelte]:
- * `recentInterlocutors: getRecentInterlocutorsFromLocalStorage()` updated via unshift after each success.
- */
 @DisplayName("Seven-call production interlocutor sequence")
 class InterlocutorSevenCallProductionSequenceTest {
   @Test
-  fun `accumulating localStorage blocks AVATAR_ALPHA from call 3 onward even without session store`() {
+  fun `accumulating localStorage with session strict avoids back-to-back`() {
     val localStorage = mutableListOf<RecentInterlocutorInfo>()
+    val sessionStrict = linkedSetOf<String>()
     val picks = mutableListOf<ConversationAIBotAvatar>()
 
     repeat(7) { callIndex ->
       val body = request(recentInterlocutors = localStorage.toList())
-      val blocked = InterlocutorAvatarBlockedIds.mergeBlockedAvatarIds(
-          sessionAvatars = emptySet(),
+      val strict = InterlocutorAvatarSelectionInput.strictBlockedAvatarIds(
+          sessionAvatars = sessionStrict,
+          excludeAvatarIds = null,
+      )
+      val order = InterlocutorAvatarSelectionInput.recentAvatarOrderMostRecentFirst(
           body = body,
           persistedConversationAvatarIds = emptyList(),
       )
-      val avatar = AIInterlocutorAvatarSelector.selectAvatar(blocked, Random(callIndex + 42))
+      val avatar = AIInterlocutorAvatarSelector.selectAvatar(strict, order, Random(callIndex + 42))
       picks.add(avatar)
+      sessionStrict.add(avatar.id)
       localStorage.add(0, RecentInterlocutorInfo(avatarId = avatar.id, name = "Name-$callIndex"))
     }
 
-    picks[2] shouldNotBe ConversationAIBotAvatar.AVATAR_ALPHA
-    picks[4] shouldNotBe ConversationAIBotAvatar.AVATAR_ALPHA
-    picks[6] shouldNotBe ConversationAIBotAvatar.AVATAR_ALPHA
+    picks.zipWithNext { previous, next -> next shouldNotBe previous }
   }
 
   @Test
-  fun `only previous avatar blocked allows AVATAR_ALPHA on call 3 as in production`() {
+  fun `legacy strict of only previous id allows AVATAR_ALPHA on call 3`() {
     val alphaReturnsOnThirdCall = (0 until 200_000).any { baseSeed ->
       var previous: ConversationAIBotAvatar? = null
       val picks = mutableListOf<ConversationAIBotAvatar>()
       repeat(3) { callIndex ->
-        val blocked = if (previous != null) setOf(previous!!.id) else emptySet()
-        val avatar = AIInterlocutorAvatarSelector.selectAvatar(blocked, Random(baseSeed + callIndex))
+        val strict = if (previous != null) setOf(previous!!.id) else emptySet()
+        val avatar = AIInterlocutorAvatarSelector.selectAvatar(strict, emptyList(), Random(baseSeed + callIndex))
         picks.add(avatar)
         previous = avatar
       }
@@ -70,12 +66,15 @@ class InterlocutorSevenCallProductionSequenceTest {
 
     repeat(7) { callIndex ->
       val body = request(recentInterlocutors = emptyList())
-      val blocked = InterlocutorAvatarBlockedIds.mergeBlockedAvatarIds(
+      val strict = InterlocutorAvatarSelectionInput.strictBlockedAvatarIds(
           sessionAvatars = store.avatarsShownInSession(sessionKey),
+          excludeAvatarIds = body.excludeAvatarIds,
+      )
+      val order = InterlocutorAvatarSelectionInput.recentAvatarOrderMostRecentFirst(
           body = body,
           persistedConversationAvatarIds = emptyList(),
       )
-      val avatar = AIInterlocutorAvatarSelector.selectAvatar(blocked, Random(callIndex + 100))
+      val avatar = AIInterlocutorAvatarSelector.selectAvatar(strict, order, Random(callIndex + 100))
       store.rememberAvatar(sessionKey, avatar.id)
       picks.add(avatar)
     }

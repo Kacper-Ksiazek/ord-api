@@ -17,7 +17,7 @@ import com.ord.features.conversation.api.requests.GenerateAIInterlocutorDataRequ
 import com.ord.features.conversation.api.requests.SuggestConversationTopicRequest
 import com.ord.features.conversation.models.conversation.enums.ConversationAIBotAvatar
 import com.ord.features.conversation.services.AIInterlocutorAvatarSelector
-import com.ord.features.conversation.services.InterlocutorAvatarBlockedIds
+import com.ord.features.conversation.services.InterlocutorAvatarSelectionInput
 import com.ord.features.conversation.services.AIInterlocutorFallbackNamePicker
 import com.ord.features.conversation.services.AIInterlocutorGenerationSessionStore
 import com.ord.features.conversation.services.AIInterlocutorNameValidator
@@ -135,14 +135,21 @@ class ConversationAuxiliaryFacadeImpl(
                     request = body,
                 )
 
-                val recentAvatarIds = InterlocutorAvatarBlockedIds.mergeBlockedAvatarIds(
-                    sessionAvatars = interlocutorGenerationSessionStore
-                        .avatarsShownInSession(generationSessionKey),
+                val sessionAvatars = interlocutorGenerationSessionStore
+                    .avatarsShownInSession(generationSessionKey)
+                val strictlyBlocked = InterlocutorAvatarSelectionInput.strictBlockedAvatarIds(
+                    sessionAvatars = sessionAvatars,
+                    excludeAvatarIds = body.excludeAvatarIds,
+                )
+                val recentOrder = InterlocutorAvatarSelectionInput.recentAvatarOrderMostRecentFirst(
                     body = body,
                     persistedConversationAvatarIds = recentConversationsFromDB.map { it.avatarId },
                 )
 
-                val selectedAvatar = AIInterlocutorAvatarSelector.selectAvatar(recentAvatarIds)
+                val selectedAvatar = AIInterlocutorAvatarSelector.selectAvatar(
+                    strictlyBlockedAvatarIds = strictlyBlocked,
+                    recentAvatarOrderMostRecentFirst = recentOrder,
+                )
                 // Reserve avatar before the LLM call so a fast regenerate sees it in-session
                 // (doOnNext/map after OpenAI was too late — avatarsShownInSession stayed empty mid-flight).
                 interlocutorGenerationSessionStore.rememberAvatar(

@@ -14,10 +14,6 @@ import kotlin.random.Random
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
-/**
- * Mirrors [ord-frontend generate-ai-interlocutor.svelte]:
- * recentInterlocutors from localStorage + optional excludeAvatarIds for the card on screen.
- */
 @DisplayName("Interlocutor regenerate avatar selection")
 class InterlocutorRegenerateAvatarSelectionTest {
     @Test
@@ -28,10 +24,10 @@ class InterlocutorRegenerateAvatarSelectionTest {
     }
 
     @Test
-    fun `PR 198 — avoids blocked recent avatars when another selectable exists`() {
-        val recent = setOf("AVATAR_ALPHA", "AVATAR_BETA", "AVATAR_GAMMA")
+    fun `strict block avoids excluded avatars when alternatives exist`() {
+        val strict = setOf("AVATAR_ALPHA", "AVATAR_BETA", "AVATAR_GAMMA")
         repeat(20) { seed ->
-            val selected = AIInterlocutorAvatarSelector.selectAvatar(recent, Random(seed + 500))
+            val selected = AIInterlocutorAvatarSelector.selectAvatar(strict, emptyList(), Random(seed + 500))
             selected shouldNotBe ConversationAIBotAvatar.AVATAR_ALPHA
             selected shouldNotBe ConversationAIBotAvatar.AVATAR_BETA
             selected shouldNotBe ConversationAIBotAvatar.AVATAR_GAMMA
@@ -49,10 +45,11 @@ class InterlocutorRegenerateAvatarSelectionTest {
         )
         val sessionKey = store.generationSessionKey(userId, request)
         val picks = (1..10).map { seed ->
-            val blocked = buildSet {
-                addAll(store.avatarsShownInSession(sessionKey))
-            }
-            val avatar = AIInterlocutorAvatarSelector.selectAvatar(blocked, Random(seed + 1_000))
+            val strict = InterlocutorAvatarSelectionInput.strictBlockedAvatarIds(
+                sessionAvatars = store.avatarsShownInSession(sessionKey),
+                excludeAvatarIds = null,
+            )
+            val avatar = AIInterlocutorAvatarSelector.selectAvatar(strict, emptyList(), Random(seed + 1_000))
             store.rememberAvatar(sessionKey, avatar.id)
             avatar
         }
@@ -65,17 +62,29 @@ class InterlocutorRegenerateAvatarSelectionTest {
     }
 
     @Test
-    fun `frontend localStorage accumulation yields unique avatars until pool exhausted`() {
+    fun `frontend localStorage and session strict yield unique avatars until pool exhausted`() {
         val sessionStorage = mutableListOf<RecentInterlocutorInfo>()
+        val sessionStrict = linkedSetOf<String>()
         val picks = mutableListOf<ConversationAIBotAvatar>()
 
         repeat(8) {
-            val blocked = buildBlockedAvatarIds(
-                localStorage = sessionStorage,
-                currentlyShownAvatarId = null,
+            val body = GenerateAIInterlocutorDataRequest(
+                topic = "t",
+                conversationType = ConversationType.SMALL_TALK,
+                language = LanguageName.ENGLISH,
+                recentInterlocutors = sessionStorage.toList(),
             )
-            val avatar = AIInterlocutorAvatarSelector.selectAvatar(blocked, Random(it + 100))
+            val strict = InterlocutorAvatarSelectionInput.strictBlockedAvatarIds(
+                sessionAvatars = sessionStrict,
+                excludeAvatarIds = null,
+            )
+            val order = InterlocutorAvatarSelectionInput.recentAvatarOrderMostRecentFirst(
+                body = body,
+                persistedConversationAvatarIds = emptyList(),
+            )
+            val avatar = AIInterlocutorAvatarSelector.selectAvatar(strict, order, Random(it + 100))
             picks.add(avatar)
+            sessionStrict.add(avatar.id)
             sessionStorage.add(0, RecentInterlocutorInfo(avatarId = avatar.id, name = "Stub ${avatar.id}"))
         }
 
@@ -84,18 +93,17 @@ class InterlocutorRegenerateAvatarSelectionTest {
 
     @Test
     fun `excludeAvatarIds blocks currently shown card when localStorage is empty`() {
-        val first = AIInterlocutorAvatarSelector.selectAvatar(emptySet(), Random(7))
+        val first = AIInterlocutorAvatarSelector.selectAvatar(emptySet(), emptyList(), Random(7))
 
-        val blocked = buildBlockedAvatarIds(
-            localStorage = emptyList(),
-            currentlyShownAvatarId = first.id,
+        val second = AIInterlocutorAvatarSelector.selectAvatar(
+            strictlyBlockedAvatarIds = setOf(first.id),
+            recentAvatarOrderMostRecentFirst = emptyList(),
+            random = Random(8),
         )
-        val second = AIInterlocutorAvatarSelector.selectAvatar(blocked, Random(8))
 
         second shouldNotBe first
     }
 
-    /** PR #199 on main: lowest ordinal among eligible avatars. */
     private fun selectAvatarAsMergedOnMain(recentAvatarIds: Set<String>): ConversationAIBotAvatar {
         val blockedIds = recentAvatarIds.map { it.trim().uppercase() }.filter { it.isNotEmpty() }.toSet()
         val candidates = ConversationAIBotAvatar.getSelectableAvatars()
@@ -103,17 +111,5 @@ class InterlocutorRegenerateAvatarSelectionTest {
                 avatar.name !in blockedIds && avatar.id.uppercase() !in blockedIds
             }
         return candidates.minBy { it.ordinal }
-    }
-
-    companion object {
-        fun buildBlockedAvatarIds(
-            localStorage: List<RecentInterlocutorInfo>,
-            currentlyShownAvatarId: String?,
-            persistedConversations: List<String> = emptyList(),
-        ): Set<String> = buildSet {
-            currentlyShownAvatarId?.let { add(it) }
-            localStorage.forEach { add(it.avatarId) }
-            persistedConversations.forEach { add(it) }
-        }
     }
 }
