@@ -16,7 +16,7 @@ import com.ord.features.conversation.models.conversation_user_message_analysis.j
 import com.ord.features.conversation.models.conversation_user_message_analysis.jsonb.ConversationMessageStrength
 import com.ord.features.conversation.services.AIInterlocutorAvatarSelector
 import com.ord.features.conversation.services.AIInterlocutorGenerationSessionStore
-import com.ord.features.conversation.services.InterlocutorAvatarBlockedIds
+import com.ord.features.conversation.services.InterlocutorAvatarSelectionInput
 import java.util.UUID
 import kotlin.random.Random
 import org.junit.jupiter.api.Test
@@ -111,13 +111,12 @@ class ProductionAuditEvidenceTest {
 
     @Test
     fun regenerateAvatarEvidence() {
-        println("--- REGENERATE EVIDENCE (stubbed — mirrors frontend request shape, no live OpenAI) ---")
-        println("POST body: topic, conversationType, language, recentInterlocutors from localStorage (unshift after each success).")
-        println("excludeAvatarIds: not sent by ord-frontend today.")
-        println("Heroku web dyno count: unknown (not in ord-api repo).")
+        println("--- REGENERATE EVIDENCE (stubbed LLM — no live OpenAI) ---")
+        println("Scenario: user has ten recentInterlocutors covering all eight avatars (ord-frontend PR #143).")
+        println("POST: recentInterlocutors + excludeAvatarIds (create-flow picks) + server session.")
         println()
 
-        data class Pick(val name: String, val avatarId: String, val gender: String)
+        data class Pick(val step: Int, val avatarId: String, val gender: String)
 
         fun genderFor(avatarId: String): String =
             ConversationAIBotAvatar.getSelectableAvatars()
@@ -125,70 +124,67 @@ class ProductionAuditEvidenceTest {
                 .gender
                 .toString()
 
-        val userId = UUID.fromString("00000000-0000-0000-0000-000000000099")
+        val allIds = ConversationAIBotAvatar.getSelectableAvatars().map { it.id }
+        val fullRecents = allIds.mapIndexed { index, id ->
+            RecentInterlocutorInfo(avatarId = id, name = "Stored-$index")
+        }
         val baseRequest = GenerateAIInterlocutorDataRequest(
             topic = "If you could travel anywhere, where would you go?",
             conversationType = ConversationType.SMALL_TALK,
             language = LanguageName.ENGLISH,
+            recentInterlocutors = fullRecents,
         )
 
-        // BEFORE: production pattern needs blocked = only the previous avatar on each call
-        // (ConversationAuxiliaryFacadeImpl.kt ~137-145 merge + empty session + empty localStorage).
-        fun findProductionFailureSeed(): Int =
-            (0 until 200_000).first { baseSeed ->
-                var previous: ConversationAIBotAvatar? = null
-                val picks = mutableListOf<ConversationAIBotAvatar>()
-                repeat(3) { callIndex ->
-                    val blocked = if (previous != null) setOf(previous!!.id) else emptySet()
-                    val avatar = AIInterlocutorAvatarSelector.selectAvatar(blocked, Random(baseSeed + callIndex))
-                    picks.add(avatar)
-                    previous = avatar
-                }
-                picks[0] == ConversationAIBotAvatar.AVATAR_ALPHA &&
-                    picks[1] == ConversationAIBotAvatar.AVATAR_BETA &&
-                    picks[2] == ConversationAIBotAvatar.AVATAR_ALPHA
+        fun selectMergedLegacyAllBlocked(random: Random): ConversationAIBotAvatar {
+            val merged = (allIds + fullRecents.map { it.avatarId }).toSet()
+            var candidates = ConversationAIBotAvatar.getSelectableAvatars()
+                .filter { it.id !in merged }
+            if (candidates.isEmpty()) {
+                candidates = ConversationAIBotAvatar.getSelectableAvatars()
             }
-
-        val failureSeed = findProductionFailureSeed()
-        val beforeCalls = mutableListOf<Pick>()
-        var previousAvatarId: String? = null
-        repeat(7) { i ->
-            val blocked = previousAvatarId?.let { setOf(it) } ?: emptySet()
-            val avatar = AIInterlocutorAvatarSelector.selectAvatar(blocked, Random(failureSeed + i))
-            previousAvatarId = avatar.id
-            beforeCalls.add(Pick("Stub-$i", avatar.id, genderFor(avatar.id)))
+            return candidates.random(random)
         }
 
-        // AFTER: localStorage accumulation + session remember immediately after select (same seeds for avatar picks).
+        val beforePicks = (0 until 8).map { step ->
+            val avatar = selectMergedLegacyAllBlocked(Random(4_001 + step))
+            Pick(step + 1, avatar.id, genderFor(avatar.id))
+        }
+
         val store = AIInterlocutorGenerationSessionStore()
+        val userId = UUID.fromString("00000000-0000-0000-0000-000000000099")
         val sessionKey = store.generationSessionKey(userId, baseRequest)
-        val localStorage = mutableListOf<RecentInterlocutorInfo>()
-        val afterCalls = mutableListOf<Pick>()
-        repeat(7) { i ->
-            val body = baseRequest.copy(recentInterlocutors = localStorage.toList())
-            val blocked = InterlocutorAvatarBlockedIds.mergeBlockedAvatarIds(
+        val excludeIds = linkedSetOf<String>()
+        val afterPicks = mutableListOf<Pick>()
+        repeat(8) { step ->
+            val body = baseRequest.copy(excludeAvatarIds = excludeIds.toList())
+            val strict = InterlocutorAvatarSelectionInput.strictBlockedAvatarIds(
                 sessionAvatars = store.avatarsShownInSession(sessionKey),
+                excludeAvatarIds = body.excludeAvatarIds,
+            )
+            val order = InterlocutorAvatarSelectionInput.recentAvatarOrderMostRecentFirst(
                 body = body,
                 persistedConversationAvatarIds = emptyList(),
             )
-            val avatar = AIInterlocutorAvatarSelector.selectAvatar(blocked, Random(i + 100))
+            val avatar = AIInterlocutorAvatarSelector.selectAvatar(strict, order, Random(5_000 + step))
             store.rememberAvatar(sessionKey, avatar.id)
-            localStorage.add(0, RecentInterlocutorInfo(avatar.id, "Stub-$i"))
-            afterCalls.add(Pick("Stub-$i", avatar.id, genderFor(avatar.id)))
+            excludeIds.add(avatar.id)
+            afterPicks.add(Pick(step + 1, avatar.id, genderFor(avatar.id)))
         }
 
-        println("BEFORE (failure shape: only previous avatar blocked, no session/localStorage — AIInterlocutorAvatarSelector.kt:23-32):")
-        beforeCalls.forEachIndexed { i, p ->
-            println("  ${i + 1}. ${p.name} | ${p.avatarId} | ${p.gender}")
+        println("BEFORE (#202 merged block + AIInterlocutorAvatarSelector.kt:28-30 full-pool fallback):")
+        beforePicks.forEach { p ->
+            println("  ${p.step}. ${p.avatarId} | ${p.gender}")
         }
-        println("  avatarIds: ${beforeCalls.map { it.avatarId }}")
+        println("  avatarIds: ${beforePicks.map { it.avatarId }}")
+        println("  back-to-back repeats: ${beforePicks.zipWithNext().count { it.first.avatarId == it.second.avatarId }}")
         println()
-        println("AFTER (early session remember + accumulating recentInterlocutors — ConversationAuxiliaryFacadeImpl.kt after select):")
-        afterCalls.forEachIndexed { i, p ->
-            println("  ${i + 1}. ${p.name} | ${p.avatarId} | ${p.gender}")
+        println("AFTER (strict=session+exclude; recents=ordering — AIInterlocutorAvatarSelector.kt + ConversationAuxiliaryFacadeImpl.kt):")
+        afterPicks.forEach { p ->
+            println("  ${p.step}. ${p.avatarId} | ${p.gender}")
         }
-        println("  avatarIds: ${afterCalls.map { it.avatarId }}")
-        println("  distinct avatarIds: ${afterCalls.map { it.avatarId }.toSet().size}")
+        println("  avatarIds: ${afterPicks.map { it.avatarId }}")
+        println("  distinct: ${afterPicks.map { it.avatarId }.toSet().size}")
+        println("  back-to-back repeats: ${afterPicks.zipWithNext().count { it.first.avatarId == it.second.avatarId }}")
         println("--- END REGENERATE ---")
     }
 }

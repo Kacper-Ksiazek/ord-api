@@ -11,11 +11,11 @@ import org.junit.jupiter.api.Test
 @DisplayName("AIInterlocutorAvatarSelector")
 class AIInterlocutorAvatarSelectorTest {
   @Test
-  fun `selectAvatar avoids recently used avatar ids when alternatives exist`() {
-    val recent = setOf("AVATAR_ALPHA", "AVATAR_BETA", "AVATAR_GAMMA")
-    val fixedRandom = Random(0)
+  fun `strict block excludes ids while other selectables remain`() {
+    val strict = setOf("AVATAR_ALPHA", "AVATAR_BETA", "AVATAR_GAMMA")
+    val recentOrder = listOf("AVATAR_DELTA", "AVATAR_ALPHA")
 
-    val selected = AIInterlocutorAvatarSelector.selectAvatar(recent, fixedRandom)
+    val selected = AIInterlocutorAvatarSelector.selectAvatar(strict, recentOrder, Random(0))
 
     selected shouldNotBe ConversationAIBotAvatar.AVATAR_ALPHA
     selected shouldNotBe ConversationAIBotAvatar.AVATAR_BETA
@@ -24,19 +24,21 @@ class AIInterlocutorAvatarSelectorTest {
   }
 
   @Test
-  fun `selectAvatar falls back to full pool when every selectable avatar was recent`() {
-    val allSelectable = ConversationAIBotAvatar.getSelectableAvatars()
-    val recent = allSelectable.map { it.id }.toSet()
+  fun `when strict blocks all eight prefers least recent in order not uniform full pool`() {
+    val all = ConversationAIBotAvatar.getSelectableAvatars().map { it.id }
+    val strict = all.toSet()
+    val recentOrder = all
 
-    val selected = AIInterlocutorAvatarSelector.selectAvatar(recent, Random(1))
-
-    allSelectable shouldContain selected
+    repeat(20) { seed ->
+      val selected = AIInterlocutorAvatarSelector.selectAvatar(strict, recentOrder, Random(seed))
+      selected.id shouldBe recentOrder.last()
+    }
   }
 
   @Test
   fun `selectAvatar never returns AVATAR_DEFAULT`() {
     repeat(50) { seed ->
-      val selected = AIInterlocutorAvatarSelector.selectAvatar(emptySet(), Random(seed))
+      val selected = AIInterlocutorAvatarSelector.selectAvatar(emptySet(), emptyList(), Random(seed))
       selected shouldNotBe ConversationAIBotAvatar.AVATAR_DEFAULT
     }
   }

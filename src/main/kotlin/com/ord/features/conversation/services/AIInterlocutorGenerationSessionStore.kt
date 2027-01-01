@@ -9,9 +9,9 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Remembers avatars already shown during the create-conversation interlocutor step for one
- * user/topic combination, so regenerate calls avoid repeats even when the client omits them
- * from [GenerateAIInterlocutorDataRequest.recentInterlocutors].
+ * Remembers avatars already shown during this create-flow interlocutor step. Combined with
+ * [GenerateAIInterlocutorDataRequest.excludeAvatarIds], this is the strict block set for
+ * [AIInterlocutorAvatarSelector]; [GenerateAIInterlocutorDataRequest.recentInterlocutors] only affects ordering.
  *
  * In-memory per JVM process. Heroku web dyno count is not defined in this repo (deploy pushes a
  * single `web` container image); if more than one dyno serves traffic, sessions are not shared.
