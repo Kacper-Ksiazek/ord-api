@@ -24,5 +24,11 @@ data class GenerateAIInterlocutorDataRequest(
 
     @field:Valid
     @field:ValidRecentInterlocutors
-    val recentInterlocutors: List<RecentInterlocutorInfo>? = null
+    val recentInterlocutors: List<RecentInterlocutorInfo>? = null,
+
+    /**
+     * Avatars to avoid on this request (e.g. the interlocutor currently shown in the create flow
+     * before localStorage catches up). Merged with [recentInterlocutors] and DB recents.
+     */
+    val excludeAvatarIds: List<String>? = null,
 )

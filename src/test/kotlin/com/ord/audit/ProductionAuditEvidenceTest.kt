@@ -102,22 +102,63 @@ class ProductionAuditEvidenceTest {
     }
 
     @Test
-    fun eightSequentialInterlocutors() {
-        val recent = mutableSetOf<String>()
-        val lines = mutableListOf<String>()
+    fun regenerateAvatarEvidence() {
+        println("--- REGENERATE EVIDENCE (stubbed — mirrors frontend request shape, no live OpenAI) ---")
+        println("Request: topic + type + language + recentInterlocutors from localStorage + excludeAvatarIds")
+        println()
 
-        repeat(8) { index ->
-            val avatar = AIInterlocutorAvatarSelector.selectAvatar(recent)
-            lines += "${index + 1}. ${avatar.id} (${avatar.name})"
-            recent.add(avatar.id)
+        data class Pick(val name: String, val avatarId: String, val gender: String)
+
+        fun genderFor(avatarId: String): String =
+            ConversationAIBotAvatar.getSelectableAvatars()
+                .first { it.id == avatarId }
+                .gender
+                .toString()
+
+        fun selectMain(recent: Set<String>): ConversationAIBotAvatar {
+            val blocked = recent.map { it.uppercase() }.toSet()
+            return ConversationAIBotAvatar.getSelectableAvatars()
+                .filter { it.id !in blocked }
+                .minBy { it.ordinal }
         }
 
-        val uniqueIds = lines.map { it.substringAfter(". ").substringBefore(" ") }.toSet()
+        val beforeRegenerate = (1..10).map { i ->
+            val avatar = selectMain(emptySet())
+            Pick("StubName-$i", avatar.id, genderFor(avatar.id))
+        }
 
-        println("--- INTERLOCUTORS EVIDENCE (deterministic server avatar selection, no LLM) ---")
-        println("Selectable pool size: ${ConversationAIBotAvatar.getSelectableAvatars().size}")
-        lines.forEach { println(it) }
-        println("Unique avatar ids in 8 picks: ${uniqueIds.size} (expected 8 until pool exhausted)")
-        println("--- END INTERLOCUTORS ---")
+        val sessionStore = com.ord.features.conversation.services.AIInterlocutorGenerationSessionStore()
+        val sessionKey = sessionStore.generationSessionKey(
+            java.util.UUID.fromString("00000000-0000-0000-0000-000000000099"),
+            com.ord.features.conversation.api.requests.GenerateAIInterlocutorDataRequest(
+                topic = "If you could travel anywhere, where would you go?",
+                conversationType = com.ord.features.conversation.models.conversation.enums.ConversationType.SMALL_TALK,
+                language = com.ord.core.langugae_proficiency.model.enums.LanguageName.ENGLISH,
+            ),
+        )
+        val afterRegenerate = (1..10).map { i ->
+            val blocked = buildSet {
+                addAll(sessionStore.avatarsShownInSession(sessionKey))
+            }
+            val avatar = com.ord.features.conversation.services.AIInterlocutorAvatarSelector
+                .selectAvatar(blocked, kotlin.random.Random(i + 50))
+            sessionStore.rememberAvatar(sessionKey, avatar.id)
+            Pick("StubName-$i", avatar.id, genderFor(avatar.id))
+        }
+
+        println("BEFORE (main, stubbed LLM — 10 regenerates, empty recent, minBy ordinal):")
+        beforeRegenerate.forEachIndexed { i, p ->
+            println("  ${i + 1}. ${p.name} | ${p.avatarId} | ${p.gender}")
+        }
+        println("  distinct avatarIds: ${beforeRegenerate.map { it.avatarId }.toSet().size}")
+        println("  genders: ${beforeRegenerate.map { it.gender }.toSet()}")
+        println()
+        println("AFTER (branch, stubbed LLM — 10 regenerates, random + server session):")
+        afterRegenerate.forEachIndexed { i, p ->
+            println("  ${i + 1}. ${p.name} | ${p.avatarId} | ${p.gender}")
+        }
+        println("  distinct avatarIds: ${afterRegenerate.map { it.avatarId }.toSet().size}")
+        println("  genders: ${afterRegenerate.map { it.gender }.toSet()}")
+        println("--- END REGENERATE ---")
     }
 }

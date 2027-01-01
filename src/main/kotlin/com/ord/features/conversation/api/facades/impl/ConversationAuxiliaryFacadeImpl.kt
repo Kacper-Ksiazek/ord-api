@@ -18,6 +18,7 @@ import com.ord.features.conversation.api.requests.SuggestConversationTopicReques
 import com.ord.features.conversation.models.conversation.enums.ConversationAIBotAvatar
 import com.ord.features.conversation.services.AIInterlocutorAvatarSelector
 import com.ord.features.conversation.services.AIInterlocutorFallbackNamePicker
+import com.ord.features.conversation.services.AIInterlocutorGenerationSessionStore
 import com.ord.features.conversation.services.AIInterlocutorNameValidator
 import com.ord.features.conversation.services.ConversationService
 import com.ord.shared.prompts.AvailablePrompts
@@ -34,6 +35,7 @@ class ConversationAuxiliaryFacadeImpl(
     private val openAIStreamClientService: OpenAIAPIClientService,
     private val languageProficiencyService: LanguageProficiencyService,
     private val aiProviderUsageService: AiProviderUsageService,
+    private val interlocutorGenerationSessionStore: AIInterlocutorGenerationSessionStore,
 ) : ConversationAuxiliaryFacade {
     private val logger = LoggerFactory.getLogger(ConversationAuxiliaryFacadeImpl::class.java)
 
@@ -127,7 +129,16 @@ class ConversationAuxiliaryFacadeImpl(
                     allRecentInterlocutors.joinToString(separator = "\n")
                 }
 
+                val generationSessionKey = interlocutorGenerationSessionStore.generationSessionKey(
+                    userId = userId,
+                    request = body,
+                )
+
                 val recentAvatarIds = buildSet {
+                    interlocutorGenerationSessionStore
+                        .avatarsShownInSession(generationSessionKey)
+                        .forEach { add(it) }
+                    body.excludeAvatarIds?.forEach { add(it) }
                     body.recentInterlocutors?.forEach { add(it.avatarId) }
                     recentConversationsFromDB.forEach { add(it.avatarId) }
                 }
@@ -206,6 +217,12 @@ class ConversationAuxiliaryFacadeImpl(
                 }
 
                 generateNameAttempt(attempt = 1)
+                    .doOnNext { result ->
+                        interlocutorGenerationSessionStore.rememberAvatar(
+                            sessionKey = generationSessionKey,
+                            avatarId = result.avatarId.id,
+                        )
+                    }
                     .onErrorResume { error ->
                         // Final fallback: if all retries fail, return a default interlocutor
                         // This prevents 500 errors while alerting us to the issue

@@ -6854,6 +6854,15 @@
                         "items": {
                             "$ref": "#/components/schemas/RecentInterlocutorInfo"
                         }
+                    },
+                    "excludeAvatarIds": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
                     }
                 },
                 "required": [
